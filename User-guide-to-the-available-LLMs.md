@@ -1,3 +1,5 @@
+## Getting the Best Assistant Experience with Newelle
+
 This page explains how to configure Newelle for the best assistant experience based on your needs.
 
 By default, Newelle will attempt to use several free, publicly available AI APIs (like GPT-3 providers) that don't require an API key. However, these providers may not offer the best performance or stability.
