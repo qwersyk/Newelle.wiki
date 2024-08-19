@@ -1,0 +1,94 @@
+This page explains how to configure Newelle for the best assistant experience based on your needs.
+
+By default, Newelle will attempt to use several free, publicly available AI APIs (like GPT-3 providers) that don't require an API key. However, these providers may not offer the best performance or stability.
+
+**Recommended Providers:**
+
+For a more reliable and personalized experience, we strongly recommend using:
+
+* **A local model:** Ideal for maximum privacy and performance on powerful hardware with dedicated GPUs.
+* **A provider with an API key:** Offers greater control and potentially better performance than free public APIs.
+
+Note: Multiple providers give free API Keys that have limits compatible for personal use. 
+Here is the list of the supported providers ordered by how reccomended they are.
+
+## Groq
+#### How to get a free API Key
+Groq offers a free API key with generous limits, ideal for personal use.
+
+1. Visit the Groq console: [Groq Console](https://console.groq.com)
+2. Sign up with your email address (verification required).
+3. Navigate to the "API Keys" section and click "Create API Key."
+
+![image](https://github.com/user-attachments/assets/b2776da2-ae0b-4c9e-a9d2-b4f46671cbd3)
+
+4. Give your key a name and click "Add."
+5. Copy the generated key.
+
+Go in the API Key section, click on "Create API Key" and then give any name to the key. After that, click on add and copy the key that was given to you.
+
+#### Using Groq in Newelle
+1. Open Newelle settings.
+2. Choose "Groq" as the provider.
+3. Paste your Groq API key into the "API Key" field.
+4. Select the desired model.
+
+![image](https://github.com/user-attachments/assets/7b8c7197-6262-4353-9352-bd6782eed1dd)
+#### Available Models
+Groq supports many of the most powerful open source AI models. You can [check the list here](https://console.groq.com/docs/models).
+
+## Local Models
+Local models are the **best option for maximum privacy and performance on powerful hardware with dedicated GPUs**. However, they are not recommended for laptops without a dedicated GPU or if you frequently use your device unplugged. Additionally, currently available local models might offer slightly lower quality results compared to cloud-based models.
+#### How to use local models in Newelle
+1. Open Newelle settings.
+2. Choose "Local Model" as the provider.
+3. Download a compatible model from the available options.
+4. Select the downloaded model.
+![image](https://github.com/user-attachments/assets/16abac2d-4dcf-4aff-8530-0958aa7913a9)
+
+Every model has a small description that explains the model characteristics.
+At the moment, using other models from a file is not supported. You can track the related issue [here](https://github.com/qwersyk/Newelle/issues/57)
+
+## Gemini
+Google Gemini's free tier allows access to their models with limits suitable for personal use. However, this free tier is currently only available in some regions (excluding Europe).
+
+#### How to get a free API Key
+1. Log in to Google AI Studio with your Google account: [Google AI Studio](https://aistudio.google.com)
+2. Click "Get API Key" on the top left corner.
+
+![image](https://github.com/user-attachments/assets/c238248b-2310-4f34-b94b-35d14ce39b38)
+#### How to use a Gemini API Key in Newelle
+1. Open Newelle settings.
+2. **Important:** Click the download button to install the additional modules required for using Gemini (the download is very small).
+3. Choose "Google Gemini API" as the provider.
+4. Paste your Gemini API key into the "API Key" field.
+5. Select the desired model.
+
+![image](https://github.com/user-attachments/assets/953d2c04-4693-4f34-a91a-2d70e7acec5b)
+#### Models and limits
+You can see the limits for each model [here](https://ai.google.dev/pricing). You can check the available regions for the free tier [here](https://ai.google.dev/gemini-api/docs/available-regions).
+
+## Open AI API
+Using the Open AI APIs you can not only use [OpenAI API](https://openai.com/index/openai-api/), but also any service or program that supports interference API.
+Some example of programs/services that support interference APIs:
+- [g4f](https://github.com/techwithanirudh/g4f?tab=readme-ov-file#interference-openai-proxy-api-use-with-openai-python-package)
+- [llama.cpp](https://github.com/ggerganov/llama.cpp/blob/master/examples/server/README.md)
+- [OpenRouter](https://openrouter.ai/docs/quick-start)
+#### How to use Open AI API in Newelle
+To use Groq in Newelle, go in Newelle settings, choose "OpenAI API" as a provider, and paste the key in the "API Key" setting.
+
+![image](https://github.com/user-attachments/assets/681dbdca-265a-4ddc-834b-ce5224a726b2)
+
+From here you can also adjust multiple settings, for example:
+- API Endpoint: this must be modified if you want to use and interference API. For example, if you want to use OpenRouter you can put `https://openrouter.ai/api/v1/`. By default OpenAI endpoint is set
+- OpenAI Model: you can choose any model to put in the model parameter of the API
+## Custom commands
+Newelle allows you to use a custom command run on your system to get the output message. The output of the command will be shown as a response.
+
+![image](https://github.com/user-attachments/assets/ba310747-9fb6-4403-875c-5d50b578d7d5)
+
+This is an example that just gives you the list of prompts as a response.
+
+
+
+ 
