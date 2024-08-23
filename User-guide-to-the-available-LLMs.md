@@ -72,6 +72,7 @@ You can see the limits for each model [here](https://ai.google.dev/pricing). You
 
 ## Open AI API
 Using the Open AI APIs you can not only use [OpenAI API](https://openai.com/index/openai-api/), but also any service or program that supports interference API.
+**Note:** When using interference APIs, be sure that something is set in the API Key setting, otherwise it will give you "Connection error"
 Some example of programs/services that support interference APIs:
 - [g4f](https://github.com/techwithanirudh/g4f?tab=readme-ov-file#interference-openai-proxy-api-use-with-openai-python-package)
 - [llama.cpp](https://github.com/ggerganov/llama.cpp/blob/master/examples/server/README.md)
