@@ -8,7 +8,7 @@ By default, Newelle will attempt to use several free, publicly available AI APIs
 
 For a more reliable and personalized experience, we strongly recommend using:
 
-* **A local model:** Ideal for maximum privacy and performance on powerful hardware with dedicated GPUs.
+* **A local model:** Ideal for maximum privacy and performance on powerful hardware with dedicated GPUs. [Go to Local Models section](#local-models-1)
 * **A provider with an API key:** Offers greater control and potentially better performance than free public APIs.
 
 Note: Multiple providers give free API Keys that have limits compatible for personal use. 
@@ -93,6 +93,34 @@ Newelle allows you to use a custom command run on your system to get the output 
 
 This is an example that just gives you the list of prompts as a response.
 
+# Local Models
+Currently there are two ways to use local models in Newelle.
+## "Local Model" (GPT4All)
+Newelle provides a simple way to download and use local models without any other setup.
 
+![image](https://github.com/user-attachments/assets/00288c63-42af-49e7-a656-e58c4335bc12)
 
- 
+You can easily see some information about the model, its size and download it on the fly.
+### Limitations
+While this method is easy and convenient, at the moment it has these issues:
+- [Message streaming is not supported](https://github.com/qwersyk/Newelle/issues/58)
+- It has some issues loading chat history from previous conversations
+
+## Ollama
+In Newelle you can use your own Ollama instance.
+### How to setup an Ollama instance
+1. Download Ollama, the instructions are [here](https://ollama.com/download). Note that many distros already package it in their repos.
+2. Install a model, you can find the list of models [here](https://ollama.com/library). For example, to install llama3.1:8b:
+    ```bash
+    ollama pull llama3.1:8b
+    ```
+3. Start the Ollama instance:
+   ```bash
+   ollama serve
+   ```
+### Use Ollama instance in Newelle
+You can easily use the ollama instance by selecting it in Newelle settings.
+
+![image](https://github.com/user-attachments/assets/0a5bc271-0c60-49f1-a347-362a3e68222c)
+
+You can specify the model you want to use, and the endpoint of the instance. (If you followed the tutorial above, leave the default option)
