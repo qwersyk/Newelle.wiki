@@ -103,8 +103,8 @@ Newelle provides a simple way to download and use local models without any other
 You can easily see some information about the model, its size and download it on the fly.
 ### Limitations
 While this method is easy and convenient, at the moment it has these issues:
-- [Message streaming is not supported](https://github.com/qwersyk/Newelle/issues/58)
 - It has some issues loading chat history from previous conversations
+- Performance might not be the best
 
 ## Ollama
 In Newelle you can use your own Ollama instance.
