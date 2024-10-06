@@ -52,7 +52,7 @@ Every model has a small description that explains the model characteristics.
 At the moment, using other models from a file is not supported. You can track the related issue [here](https://github.com/qwersyk/Newelle/issues/57)
 
 ## Gemini
-Google Gemini's free tier allows access to their models with limits suitable for personal use. However, this free tier is currently only available in some regions (excluding Europe).
+Google Gemini's free tier allows access to their models with limits suitable for personal use.
 
 #### How to get a free API Key
 1. Log in to Google AI Studio with your Google account: [Google AI Studio](https://aistudio.google.com)
