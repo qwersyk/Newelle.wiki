@@ -46,6 +46,8 @@ Local models are the **best option for maximum privacy and performance on powerf
 2. Choose "Local Model" as the provider.
 3. Download a compatible model from the available options.
 4. Select the downloaded model.
+
+
 ![image](https://github.com/user-attachments/assets/16abac2d-4dcf-4aff-8530-0958aa7913a9)
 
 Every model has a small description that explains the model characteristics.
