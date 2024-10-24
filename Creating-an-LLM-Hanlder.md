@@ -48,7 +48,7 @@ If the API does not support parameters like temperature, max tokens etc, also ad
 self.set_setting("advanced_params", False)
 ```
 To disable them.
-3. Then, we change the settings in order to specify the relevant parameters. 
+3. Then, we change the settings in order to specify the relevant parameters. You might want to take a look to [settings management](https://github.com/qwersyk/Newelle/wiki/Creating-handlers#settings-management).
 
 **Note**: Always add the streaming setting in the OpenAIHandlers.
 ```python
@@ -120,7 +120,7 @@ class DDGHandler(G4FHandler):
         super().__init__(settings, path)
         self.client = g4f.client.Client(provider=g4f.Provider.DDG)        
 ```
-3. We add the extra settings in which we specify the available models and the default one.
+3. We add the extra settings in which we specify the available models and the default one. You might want to take a look to [settings management](https://github.com/qwersyk/Newelle/wiki/Creating-handlers#settings-management).
 ```python
     def get_extra_settings(self) -> list:
         return [
