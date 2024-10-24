@@ -193,6 +193,8 @@ The full code for these examples are in [this repository](https://github.com/Fra
 ## DuckDuckGO extension - Adding an Handler
 First of all, we create the base class and add the required metadata:
 ```python
+from .extensions import NewelleExtension
+
 class DDGExtension(NewelleExtension):
     name = "DuckDuckGo"
     id = "ddg"
@@ -210,7 +212,90 @@ DDGHandler was already programmed [here](https://github.com/qwersyk/Newelle/wiki
             }
         ]
 ```
+## Pollinations Image Generation - Replacing codeblocks
+We will now build an Extension that will replace any `generate-image` codeblock with a generated image by [pollinations.ai](https://pollinations.ai/).
+1. We create the base extension class
+```python
+from .extensions import NewelleExtension
 
- 
 
+class PollinationsExtension(NewelleExtension):
+    name = "Pollinations Image Generator"
+    id = "pollinationsimg"
+```
+2. We override `get_replace_codeblocks_langs` in order to be able to replace `generate-image` codeblocks
+```python
+def get_replace_codeblocks_langs(self) -> list:
+    return ["generate-image"]
+```
+3. We override `get_additional_prompts` in order to add a prompt that tells the AI that it can generate images using those codeblocks
+```python
+    def get_additional_prompts(self) -> list:
+        return [
+            {
+                "key": "generate-image",
+                "setting_name": "generate-image",
+                "title": "Generate Image",
+                "description": "Generate images using Pollinations AI",
+                "editable": True,
+                "show_in_settings": True,
+                "default": True,
+                "text": "You can generate images using: \n```generate-image\nprompt\n```\nUse detailed prompts, with words separated by commas",
+            }
+        ]
+``` 
+This will make possible for the user to view and edit the prompt
+
+![image](https://github.com/user-attachments/assets/8f276d98-5b34-4a53-89c3-ae4acd7818b9)
+
+4. Override the method `get_gtk_widget` to return the widget you want to replace the codeblock with.
+```python
+   def get_gtk_widget(self, codeblock: str, lang: str) -> Gtk.Widget | None:
+        from threading import Thread
+        # Create the box that will be returned
+        box = Gtk.Box()
+        # Create a spinner while loading the image 
+        spinner = Gtk.Spinner(spinning=True)
+        # Add the spinner to the box
+        box.append(spinner)
+        # Create the image widget that will replace the spinner 
+        image = Gtk.Image()
+        image.set_size_request(400, 400)
+        # Add the image to the box
+        box.append(image)
+
+        # Create the thread that will load the image in background
+        thread = Thread(target=self.generate_image, args=(codeblock, image, spinner, box))
+        # Start the thread
+        thread.start()
+        # Return the box
+        return box
+```
+Then we add the necessary methods for image generation:
+```python
+    def generate_image(self, codeblock, image: Gtk.Image, spinner: Gtk.Spinner, box: Gtk.Box):
+        import urllib.request
+        import urllib.parse
+        # Create a pixbuf loader that will load the image
+        pixbuf_loader = GdkPixbuf.PixbufLoader()
+        pixbuf_loader.connect("area-prepared", self.on_area_prepared, spinner, image, box)
+        # Generate the image and write it to the pixbuf loader
+        try:
+            url = "https://image.pollinations.ai/prompt/" + urllib.parse.quote(codeblock)
+            with urllib.request.urlopen(url) as response:
+                data = response.read()
+                pixbuf_loader.write(data)
+                pixbuf_loader.close()
+        except Exception as e:
+            print("Exception generating the image: " + str(e))
+
+    def on_area_prepared(self, loader: GdkPixbuf.PixbufLoader, spinner: Gtk.Spinner, image: Gtk.Image, box: Gtk.Box):
+        # Function runs when the image loaded. Remove the spinner and open the image
+        image.set_from_pixbuf(loader.get_pixbuf())
+        box.remove(spinner)
+        box.append(image)
+```
+And this is the result:
+
+![image](https://github.com/user-attachments/assets/ccde111b-385c-4b09-8fb8-6eba66c2de18)
 
