@@ -160,3 +160,57 @@ Extensions can add custom prompts in order to make the llm use their capabilitie
             }
         ]
 ```
+# Tips and Tricks
+## LSP Autocomplete while coding and extension
+To get LSP working correctly while coding, you have to:
+1. Clone Newelle repo: 
+```bash
+git clone https://github.com/qwersyk/Newelle
+```
+2. Create your extension file in `src/`
+3. Write your extension there, the LSP should be able to recognize the right imports
+## Managing python dependencies
+### Checking if a module is installed
+```python
+from .extra import find_module
+
+if find_module("numpy") is None:
+    print("Module not found")
+else:
+    print("Module found")
+```
+### Installing a module
+```python
+from .extra import find_module
+
+class MyExtension(NewelleExtension):
+   ...
+   def install(self):
+       install_module("numpy", self.pip_path)
+```
+# Examples
+The full code for these examples are in [this repository](https://github.com/FrancescoCaracciolo/NewelleExtensions).
+## DuckDuckGO extension - Adding an Handler
+First of all, we create the base class and add the required metadata:
+```python
+class DDGExtension(NewelleExtension):
+    name = "DuckDuckGo"
+    id = "ddg"
+```
+After that, we just need to override the `get_llm_handlers` method.
+DDGHandler was already programmed [here](https://github.com/qwersyk/Newelle/wiki/Creating-an-LLM-Hanlder#duckduckgo). The code for the LLMHandler must be in the same file.
+```python
+    def get_llm_handlers(self) -> list[dict]:
+        return [
+            {
+                "key": "ddg",
+                "title": "DuckDuckGo",
+                "description": "DuckDuckGo AI chat, private and fast",
+                "class": DDGHandler
+            }
+        ]
+```
+
+ 
+
+
