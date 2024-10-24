@@ -23,7 +23,13 @@ If you are building an **extension**, you can add wathever you want and you can 
 If the API is already implemented in [gpt4free](https://github.com/xtekky/gpt4free/blob/main/docs/providers-and-models.md) and it's working, you can consider creating an handler that extends `G4FHandler`.
 
 ### It uses a totally different format
-Then you need to code some methods yourself.
+Then you need to code some methods yourself. Please refer to the documentation of `LLMHandler` inside the code in order to understand every method. 
+Usually, you only need to do these steps:
+- Specify extra requirements
+- Specify extra settings
+- Convert Newelle history to the right format
+- Override the `generate_text` and `generate_text_stream` functions
+
 
 # Examples
 ## Hyperbolic
