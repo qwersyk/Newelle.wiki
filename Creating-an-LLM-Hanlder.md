@@ -174,4 +174,113 @@ class DDGHandler(G4FHandler):
 ```
 
 ## Ollama
-TODO
+We will now build an handler for Ollama using the [ollama python library](https://github.com/ollama/ollama-python).
+1. This library is not compatible with any of the existing handlers, so we create a class that extends `LLMHandler`
+```python
+    key = "ollama"
+
+    @staticmethod
+    def get_extra_requirements() -> list:
+        return ["ollama"]
+```
+2. The `ollama` library is not preinstalled in Newelle, so we add it to the extra requirements. The user will be able to install these requirements in the settings.
+```python
+    @staticmethod
+    def get_extra_requirements() -> list:
+        return ["ollama"]
+```
+3. We create a convert history method. Newelle saves the history in a very different format, so we have to convert it.
+```python
+    def convert_history(self, history: list, prompts: list | None = None) -> list:
+        if prompts is None:
+            prompts = self.prompts
+        result = []
+        result.append({"role": "system", "content": "\n".join(prompts)})
+        for message in history:
+            if message["User"] == "Console":
+                result.append({
+                    "role": "user",
+                    "content": "Console: " + message["Message"]
+                })
+            else:
+                result.append({
+                    "role": message["User"].lower() if message["User"] in {"Assistant", "User"} else "system",
+                    "content": message["Message"]
+                })
+        return result
+```
+**Note**: you can use this method every time there is an OpenAI - like history.
+4. We specify the settings that the user can change:
+```python
+    def get_extra_settings(self) -> list:
+        return [ 
+            {
+                "key": "endpoint",
+                "title": _("API Endpoint"),
+                "description": _("API base url, change this to use interference APIs"),
+                "type": "entry",
+                "default": "http://localhost:11434"
+            },
+            {
+                "key": "model",
+                "title": _("Ollama Model"),
+                "description": _("Name of the Ollama Model"),
+                "type": "entry",
+                "default": "llama3.1:8b"
+            },
+            {
+                "key": "streaming",
+                "title": _("Message Streaming"),
+                "description": _("Gradually stream message output"),
+                "type": "toggle",
+                "default": True
+            },
+        ]
+```
+**Note**: the streaming settings is automatically taken to choose if stream is enabled instead of overriding stream_enabled method.
+5. We create a function to generate text without streaming
+```python
+    def generate_text(self, prompt: str, history: list[dict[str, str]] = [], system_prompt: list[str] = []) -> str:
+        from ollama import client
+        messages = self.convert_history(history, system_prompt)
+        messages.append({"role": "user", "content": prompt})
+
+        client = client(
+            host=self.get_setting("endpoint")
+        )
+        try:
+            response = client.chat(
+                model=self.get_setting("model"),
+                messages=messages,
+            )
+            return response["message"]["content"]
+        except exception as e:
+            return str(e)
+```
+6. We create a function to generate text with streaming
+```python
+    def generate_text_stream(self, prompt: str, history: list[dict[str, str]] = [], system_prompt: list[str] = [], on_update: Callable[[str], Any] = lambda _: None, extra_args: list = []) -> str:
+        from ollama import Client
+        messages = self.convert_history(history, system_prompt)
+        messages.append({"role": "user", "content": prompt})
+        client = Client(
+            host=self.get_setting("endpoint")
+        )
+        try:
+            response = client.chat(
+                model=self.get_setting("model"),
+                messages=messages,
+                stream=True
+            )
+            full_message = ""
+            prev_message = ""
+            for chunk in response:
+                full_message += chunk["message"]["content"]
+                args = (full_message.strip(), ) + tuple(extra_args)
+                if len(full_message) - len(prev_message) > 1:
+                    on_update(*args)
+                    prev_message = full_message
+            return full_message.strip()
+        except Exception as e:
+            return str(e)
+```
