@@ -106,3 +106,72 @@ class HyperbolicHandler(OpenAIHandler):
         plus += [super().get_extra_settings()[3]]
         return plus
 ```
+## DuckDuckGo
+DuckDuckGo falls in the category of [API already implemented by gpt4free](#the-api-is-already-implemented-by-gpt4free).
+1. We will create an handler that extends G4FHandler.
+```python
+class DDGHandler(G4FHandler):
+    key = "ddg" 
+```
+2. In the init function, we create a g4f client that only uses the DuckDuckGo Provider:
+```python
+    def __init__(self, settings, path):
+        import g4f
+        super().__init__(settings, path)
+        self.client = g4f.client.Client(provider=g4f.Provider.DDG)        
+```
+3. We add the extra settings in which we specify the available models and the default one.
+```python
+    def get_extra_settings(self) -> list:
+        return [
+            {
+                "key": "model",
+                "title": _("Model"),
+                "description": _("The model to use"),
+                "type": "combo",
+                "values": self.get_model(),
+                "default": "gpt-4o-mini",
+            }
+        ] + super().get_extra_settings()
+
+    def get_model(self):
+        import g4f
+        res = tuple()
+        for model in g4f.Provider.DDG.models:
+            res += ((model, model), )
+        return res
+```
+**Note**: Always add the streaming setting in the G4FHandlers, you can add it by simply adding `super().get_extra_settings()`.
+
+Full code:
+```python
+
+class DDGHandler(G4FHandler):
+    key = "ddg" 
+    
+    def __init__(self, settings, path):
+        import g4f
+        super().__init__(settings, path)
+        self.client = g4f.client.Client(provider=g4f.Provider.DDG)        
+    def get_extra_settings(self) -> list:
+        return [
+            {
+                "key": "model",
+                "title": _("Model"),
+                "description": _("The model to use"),
+                "type": "combo",
+                "values": self.get_model(),
+                "default": "gpt-4o-mini",
+            }
+        ] + super().get_extra_settings()
+
+    def get_model(self):
+        import g4f
+        res = tuple()
+        for model in g4f.Provider.DDG.models:
+            res += ((model, model), )
+        return res
+```
+
+## Ollama
+TODO
