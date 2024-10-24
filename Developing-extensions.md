@@ -361,3 +361,5 @@ class ArchWikiExtension(NewelleExtension):
         if find_module("markdownify", self.pip_path) is None:
             install_module("markdownify", self.pip_path)
 ```
+
+![image](https://github.com/user-attachments/assets/cc4981a2-9d9d-40eb-abfc-15df6554e8d8)
