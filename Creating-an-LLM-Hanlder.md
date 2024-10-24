@@ -51,3 +51,58 @@ To disable them.
 3. Then, we change the settings in order to specify the relevant parameters. 
 
 **Note**: Always add the streaming setting in the OpenAIHandlers.
+```python
+    def get_extra_settings(self) -> list:
+        plus = [
+            {
+                "key": "api",
+                "title": _("API Key"),
+                "description": _("API Key for Hyperbolic"),
+                "type": "entry",
+                "default": ""
+            },
+            {
+                "key": "model",
+                "title": _("Hyperbolic Model"),
+                "description": _("Name of the Hyperbolic Model"),
+                "type": "entry",
+                "default": "meta-llama/Meta-Llama-3.1-70B-Instruct",
+                "website": "https://app.hyperbolic.xyz/models",
+            }, 
+        ]
+        plus += [super().get_extra_settings()[3]]
+        return plus
+```
+Where `plus += [super().get_extra_settings()[3]]` adds the streaming setting.
+
+Full code:
+```python
+class HyperbolicHandler(OpenAIHandler):
+    key = "hyperbolic"
+
+    def __init__(self, settings, path):
+        super().__init__(settings, path)
+        self.set_setting("endpoint", "https://api.hyperbolic.xyz/v1/")
+        self.set_setting("advanced_params", False)
+
+    def get_extra_settings(self) -> list:
+        plus = [
+            {
+                "key": "api",
+                "title": _("API Key"),
+                "description": _("API Key for Hyperbolic"),
+                "type": "entry",
+                "default": ""
+            },
+            {
+                "key": "model",
+                "title": _("Hyperbolic Model"),
+                "description": _("Name of the Hyperbolic Model"),
+                "type": "entry",
+                "default": "meta-llama/Meta-Llama-3.1-70B-Instruct",
+                "website": "https://app.hyperbolic.xyz/models",
+            }, 
+        ]
+        plus += [super().get_extra_settings()[3]]
+        return plus
+```
