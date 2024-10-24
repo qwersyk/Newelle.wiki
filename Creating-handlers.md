@@ -186,3 +186,33 @@ The install method will run when the button near the handler is clicked.
 ![image](https://github.com/user-attachments/assets/56bcc6bb-7966-4ff9-a939-43ca0a949c06)
 
 If `is_installed` returns true, the button disappears and the handler can be selected.
+
+## Add the handler to the settings
+If you are building an **extension**, you can override the `get_llm_handlers`, `get_tts_handlers` or the `get_stt_handlers` methods. 
+
+For example:
+```python
+class MyCustomExtension(NewelleExtension):
+...
+    def get_llm_handlers(self) -> list[dict]:
+        """
+        Returns the list of LLM handlers
+
+        Returns: 
+            list: list of LLM handlers in this format
+            {
+                "key": "key of the handler",
+                "title": "title of the handler",
+                "description": "description of the handler",
+                "class": LLMHanlder - The class of the handler,
+            } 
+        """
+        return [{
+        "key": "hyperbolic",
+        "title": _("Hyperbolic API"),
+        "description": _("Hyperbolic API"),
+        "class": HyperbolicHandler,
+    }]
+```
+
+If you are **contributing to Newelle**, then you can specify the handlers in `constants.py` in the same way.
