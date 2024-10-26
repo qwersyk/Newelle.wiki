@@ -11,6 +11,7 @@ classDiagram
     Handler <|-- LLMHandler
     Handler <|-- TTSHandler
     Handler <|-- STTHandler
+    Handler <|-- NewelleExtension
     class Handler{
         +str key
         +require_sandbox_escape()
@@ -47,6 +48,18 @@ classDiagram
     class STTHandler{
       + recognize_file(path)
       
+    }
+
+    class NewelleExtension {
+      + name
+      + id
+      + get_llm_handlers()
+      + get_tts_handlers()
+      + get_stt_handlers()
+      + get_additional_prompts()
+      + get_replace_codeblocks()
+      + get_gtk_widget()
+      + get_answer()
     }
 ```
 ## Handler base class methods
@@ -216,3 +229,13 @@ class MyCustomExtension(NewelleExtension):
 ```
 
 If you are **contributing to Newelle**, then you can specify the handlers in `constants.py` in the same way.
+
+### Sandbox Escape
+
+Some handlers might need the permission to run commands on the user PC, escaping the flatpak sandbox. In order to display a warning if the user does not have the necessary permissions, you can override the `requires_sandbox_escape` function:
+```python
+    @staticmethod
+    def requires_sandbox_escape() -> bool:
+        """If the handler requires to run commands on the user host system"""
+        return True
+``` 
