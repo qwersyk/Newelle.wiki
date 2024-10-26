@@ -33,6 +33,7 @@ Since `NewelleExtension` is a subclass of the `Handler` class, you can manage Ex
 **Very important**: The settings about added LLM/TTS/STT must not be set as extensions settings. Set them as settings in their handlers! 
 **Note**: The install method for extensions is always called when the extension is installed!
 
+Example of extension using extra settings: [Perchance Image Generator](https://github.com/FrancescoCaracciolo/NewelleExtensions/blob/main/extensions/perchance.py)
 
 ## Adding handlers
 Extensions can add custom handlers using the methods
