@@ -27,20 +27,12 @@ self.pip_path  # Path to the pip directory, useful if you want to install new py
 self.extension_path  # Path for cache, where you can put temporary files (shared with other extensions)
 self.settings  # GIO settings of the application
 ```
-## Install method
-If you need to download files or install python modules, you can create an install method that is run on another thread when the extension is added
-For example, if you want to install the numpy pip package, you can do something like this:
-```python
-from .extensions import NewelleExtension
-from .extra import install_module
 
-class MyCustomExtension(NewelleExtension):
-    name = "Custom Extension"
-    id = "customextension"
-    
-    def install(self):
-        install_module("numpy", self.pip_path)
-```
+## Settings and Dependency management
+Since `NewelleExtension` is a subclass of the `Handler` class, you can manage Extension settings and dependencies like you would do with normal handlers.
+**Very important**: The settings about added LLM/TTS/STT must not be set as extensions settings. Set them as settings in their handlers! 
+**Note**: The install method for extensions is always called when the extension is installed!
+
 
 ## Adding handlers
 Extensions can add custom handlers using the methods
@@ -88,7 +80,7 @@ class MyCustomExtension(NewelleExtension):
     def get_replace_codeblocks_langs(self) -> list:
         return ["mmd"]
 ```
-### Replace codeblock with widget
+## Replace codeblock with widget
 Now if we want to replace that codeblock with a custom widget, we can override the `get_gtk_widget` method:
 ```python
 from gi.repository import Gtk, GdkPixbuf
@@ -107,7 +99,7 @@ from gi.repository import Gtk, GdkPixbuf
         // Do what you need
         return Gtk.Image(...)
 ```
-### Replace codeblock with an Answer
+## Replace codeblock with an Answer
 You can also replace the codeblock with a result of an operation to send to the llm by overriding `get_answer`
 ```python
    def get_answer(self, codeblock: str, lang: str) -> str | None:
