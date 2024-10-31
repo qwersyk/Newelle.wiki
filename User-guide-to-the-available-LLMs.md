@@ -39,6 +39,8 @@ Go in the API Key section, click on "Create API Key" and then give any name to t
 #### Available Models
 Groq supports many of the most powerful open source AI models. You can [check the list here](https://console.groq.com/docs/models).
 
+### Vision support warning
+At the moment vision support is only supported without system prompts and only one image a time.
 ## Local Models
 Local models are the **best option for maximum privacy and performance on powerful hardware with dedicated GPUs**. However, they are not recommended for laptops without a dedicated GPU or if you frequently use your device unplugged. Additionally, currently available local models might offer slightly lower quality results compared to cloud-based models.
 #### How to use local models in Newelle
