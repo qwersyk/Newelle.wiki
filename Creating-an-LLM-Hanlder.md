@@ -30,6 +30,23 @@ Usually, you only need to do these steps:
 - Convert Newelle history to the right format
 - Override the `generate_text` and `generate_text_stream` functions
 
+## Vision
+Vision is the ability of the LLM to receive and analyze images. 
+
+If an handler has support for vision, you have to override the `supports_vision` method. The method is not static, so you can also return the value based on the user settings (ex. the model)
+```python
+    def supports_vision(self) -> bool:
+        """ Return if the LLM supports receiving images"""
+        return True
+```
+
+When a user sends an image to the model, it's treated like a normal message but it starts with an `image` codeblock.
+
+The content of the codeblock can be:
+- The path to the image
+- A base64 encoded image (if it's pasted)
+
+To make the process to extract the image more simple, you can use the `extra.extract_image` function to extract text and image from a message. You can see an example in the [ollama handler tutorial](#ollama).
 
 # Examples
 ## Hyperbolic
@@ -195,8 +212,14 @@ We will now build an handler for Ollama using the [ollama python library](https:
     def get_extra_requirements() -> list:
         return ["ollama"]
 ```
-3. We create a convert history method. Newelle saves the history in a very different format, so we have to convert it.
+3. This library supports vision and multimodal models, so we override the `supports_vision` method. Note: You can also do some checks if the current settings for the handler support the vision (for example check if the model is compatible)
 ```python
+    def supports_vision(self) -> bool:
+        return True
+```
+4. We create a convert history method. Newelle saves the history in a very different format, so we have to convert it. Also, we add vision support. Note: Messages with images are normal messages by the user, but they start with an image codeblock.
+```python
+from .extra import extract_image
     def convert_history(self, history: list, prompts: list | None = None) -> list:
         if prompts is None:
             prompts = self.prompts
@@ -209,11 +232,21 @@ We will now build an handler for Ollama using the [ollama python library](https:
                     "content": "Console: " + message["Message"]
                 })
             else:
-                result.append({
+                # Extract text and image using an helper function
+                image, text = extract_image(message["Message"])
+                
+                msg = {
                     "role": message["User"].lower() if message["User"] in {"Assistant", "User"} else "system",
-                    "content": message["Message"]
-                })
+                    "content": text
+                }
+                # If the image is not none, append it to the history
+                if message["User"] == "User" and image is not None:
+                    if image.startswith("data:image/png;base64,"):
+                        image = image[len("data:image/png;base64,"):]
+                    msg["images"] = [image]
+                result.append(msg)
         return result
+
 ```
 **Note**: you can use this method every time there is an OpenAI - like history.
 4. We specify the settings that the user can change:
