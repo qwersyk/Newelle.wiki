@@ -2,6 +2,7 @@ Welcome to the Newelle wiki!
 
 - User guides:
     * [**User guide to the available LLMs**](https://github.com/qwersyk/Newelle/wiki/User-guide-to-the-available-LLMs)
+    * [**User guide to Extensions**](https://github.com/qwersyk/Newelle/wiki/User-guide-to-Extensions)
 
 - Developer guides:
     * [**Developing extensions**](https://github.com/qwersyk/Newelle/wiki/Developing-extensions)
