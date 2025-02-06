@@ -165,7 +165,7 @@ git clone https://github.com/qwersyk/Newelle
 ## Managing python dependencies
 ### Checking if a module is installed
 ```python
-from .extra import find_module
+from .utility.pip import find_module
 
 if find_module("numpy") is None:
     print("Module not found")
@@ -174,7 +174,7 @@ else:
 ```
 ### Installing a module
 ```python
-from .extra import find_module
+from .utility.pip import find_module
 
 class MyExtension(NewelleExtension):
    ...
@@ -343,7 +343,7 @@ class ArchWikiExtension(NewelleExtension):
 ```
 5. As you may have noticed, we used a library that is not shipped with Newelle by default. So we override the `install` method to install it with pip when the extension is installed.
 ```python
-from .extra import install_module, find_module
+from .utility.pip import install_module, find_module
 from .extensions import NewelleExtension
 
 class ArchWikiExtension(NewelleExtension):
