@@ -1,5 +1,6 @@
 Newelle extensions are simple python files that can extend Newelle capabilities in these ways:
-- Adding new handlers (for LLM, TTS or STT)
+- Editing history
+- Adding new handlers (for LLM, TTS, STT, Embedding, Long Term Memory and RAG)
 - Adding new prompts
 - Replacing codeblocks with custom GTK widgets or text to be sent to the LLM (for example, mathematical results)
 
@@ -40,6 +41,9 @@ Extensions can add custom handlers using the methods
 - `get_llm_handlers`
 - `get_tts_handlers`
 - `get_stt_handlers`
+- `get_rag_handlers`
+- `get_memory_handlers`
+- `get_embedding_handlers`
 
 For example, you can create an handler like this (assuming HyperbolicHanlder is an handler in the same file):
 ```python
@@ -153,6 +157,17 @@ Extensions can add custom prompts in order to make the llm use their capabilitie
             }
         ]
 ```
+## Editing history
+Extensions can edit the current chat history. 
+You can do it by implementing the methods:
+- `preprocess_history(self, history: list, prompts : list) -> tuple[list, list]:`
+- `postprocess_history(self, history: list, bot_response: str) -> tuple[list, str]:`
+
+**preprocess_history** is called before the LLM, the whole chat history (in Newelle format) is given with the list of prompts. The function must return the edited history and prompts.
+
+**postprocess_history** is called after the LLM response and before the message is redered, the whole chat history (excluding the bot response, in Newelle format) and the bot response is given as a string. You must return the updated history and the updated bot response.
+
+**Note**: If you add or delete a message, the whole chat history will be reloaded. If you edit a message, only that message will be updated. **Console messages and prompts get only updated in history but they don't have changes on the UI**. 
 # Tips and Tricks
 ## LSP Autocomplete while coding and extension
 To get LSP working correctly while coding, you have to:
