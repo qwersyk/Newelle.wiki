@@ -1,18 +1,20 @@
 ## Getting the Best Assistant Experience with Newelle
 
 This page explains how to configure Newelle for the best assistant experience based on your needs.
+**Note**: Newelle can support basically any LLM provider, officially or through extensions. If you think something is missing, open an issue.
 
-By default, Newelle will attempt to use several free, publicly available AI APIs (like GPT-3 providers) that don't require an API key. However, these providers may not offer the best performance or stability.
+By default, Newelle will use our demo API, that uses Gemini Flash 2.0. It is limited and it's intended use is **only to make new users try out Newelle before configuring**.
 
 **Recommended Providers:**
 
 For a more reliable and personalized experience, we strongly recommend using:
 
 * **A local model:** Ideal for maximum privacy and performance on powerful hardware with dedicated GPUs. [Go to Local Models section](#local-models-1)
-* **A provider with an API key:** Offers greater control and potentially better performance than free public APIs.
+* **A provider with an API key:** there are many providers that offer LLM API for free or for very cheap.
 
-Note: Multiple providers give free API Keys that have limits compatible for personal use. 
-Here is the list of the supported providers ordered by how reccomended they are.
+Note: Multiple providers give free API Keys that have limits compatible for personal use. [This list contains a lot of Free LLM API providers](https://github.com/cheahjs/free-llm-api-resources).
+
+Here is the list of the supported providers ordered by how recommended they are.
 
 ## Groq
 #### How to get a free API Key
@@ -39,16 +41,14 @@ Go in the API Key section, click on "Create API Key" and then give any name to t
 #### Available Models
 Groq supports many of the most powerful open source AI models. You can [check the list here](https://console.groq.com/docs/models).
 
-### Vision support warning
-At the moment vision support is only supported without system prompts and only one image a time.
 ## Local Models
 Local models are the **best option for maximum privacy and performance on powerful hardware with dedicated GPUs**. However, they are not recommended for laptops without a dedicated GPU or if you frequently use your device unplugged. Additionally, currently available local models might offer slightly lower quality results compared to cloud-based models.
+
 #### How to use local models in Newelle
 1. Open Newelle settings.
 2. Choose "Local Model" as the provider.
 3. Download a compatible model from the available options.
 4. Select the downloaded model.
-
 
 ![image](https://github.com/user-attachments/assets/16abac2d-4dcf-4aff-8530-0958aa7913a9)
 
@@ -75,13 +75,14 @@ Google Gemini's free tier allows access to their models with limits suitable for
 You can see the limits for each model [here](https://ai.google.dev/pricing). You can check the available regions for the free tier [here](https://ai.google.dev/gemini-api/docs/available-regions).
 
 ## Open AI API
-Using the Open AI APIs you can not only use [OpenAI API](https://openai.com/index/openai-api/), but also any service or program that supports interference API.
+Using the Open AI APIs you can not only use [OpenAI API](https://openai.com/index/openai-api/), but also any service or program that supports OpenAI-compatible API.
 
-**Note:** When using interference APIs, be sure that something is set in the API Key setting, otherwise it will give you "Connection error"
-Some example of programs/services that support interference APIs:
+**Note:** When using inference APIs, be sure that something is set in the API Key setting, otherwise it will give you "Connection error"
+Some example of programs/services that support OpenAI compatible APIs:
 - [g4f](https://github.com/techwithanirudh/g4f?tab=readme-ov-file#interference-openai-proxy-api-use-with-openai-python-package)
 - [llama.cpp](https://github.com/ggerganov/llama.cpp/blob/master/examples/server/README.md)
 - [OpenRouter](https://openrouter.ai/docs/quick-start)
+
 #### How to use Open AI API in Newelle
 To use Groq in Newelle, go in Newelle settings, choose "OpenAI API" as a provider, and paste the key in the "API Key" setting.
 
@@ -114,9 +115,9 @@ While this method is easy and convenient, at the moment it has these issues:
 In Newelle you can use your own Ollama instance.
 ### How to setup an Ollama instance
 1. Download Ollama, the instructions are [here](https://ollama.com/download). Note that many distros already package it in their repos.
-2. Install a model, you can find the list of models [here](https://ollama.com/library). For example, to install llama3.1:8b:
+2. Install a model, you can find the list of models [here](https://ollama.com/library). For example, to install qwen3 8b:
     ```bash
-    ollama pull llama3.1:8b
+    ollama pull qwen3:8b
     ```
 3. Start the Ollama instance:
    ```bash
