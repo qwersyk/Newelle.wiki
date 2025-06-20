@@ -1,8 +1,9 @@
 Newelle extensions are simple python files that can extend Newelle capabilities in these ways:
 - Editing history
-- Adding new handlers (for LLM, TTS, STT, Embedding, Long Term Memory and RAG)
+- Adding new handlers (for LLM, TTS, STT, Embedding, Long Term Memory, RAG and Web Search)
 - Adding new prompts
 - Replacing codeblocks with custom GTK widgets or text to be sent to the LLM (for example, mathematical results)
+- Showing custom tabs / mini applications
 
 Developing an extension **does not require deep knowledge of the project codebase or the GTK framework**.
 Generally speaking, **every extension is a python file that contains a class that extends** `NewelleExtension`. This class is located in the same path as the project files, meaning that **you can use any other function and class**.
