@@ -251,3 +251,14 @@ Some handlers might need the permission to run commands on the user PC, escaping
         """If the handler requires to run commands on the user host system"""
         return True
 ``` 
+
+## Error Handling
+In case something fails, handlers can show errors to the user.
+```python
+from .handlers import ErrorSeverity
+
+# Show a small toast at the bottom of the window
+self.throw("Error text", ErrorSeverity.WARNING)
+# Show an error dialog with configrmation
+self.throw("Error text", ErrorSeverity.ERROR)
+```
