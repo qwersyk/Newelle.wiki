@@ -221,31 +221,23 @@ You can set a setting with `set_setting("key", value)` even if the key is not li
 **Note**: the `get_extra_settings` method is dynamic, you can decide to hide/show some settings. You can call `self.settings_update()` in any moment to update the settings UI.
 
 ## Add the handler to the settings
-If you are building an **extension**, you can override the `get_llm_handlers`, `get_tts_handlers` or the `get_stt_handlers` methods. 
+If you are building an **extension**, you can override the `get_llm_handlers`, `get_tts_handlers`,..., or the `get_stt_handlers` methods. 
 
 For example:
 ```python
+from .handlers import HandlerDescription
 class MyCustomExtension(NewelleExtension):
 ...
     def get_llm_handlers(self) -> list[dict]:
-        """
-        Returns the list of LLM handlers
-
-        Returns: 
-            list: list of LLM handlers in this format
-            {
-                "key": "key of the handler",
-                "title": "title of the handler",
-                "description": "description of the handler",
-                "class": LLMHanlder - The class of the handler,
-            } 
-        """
-        return [{
-        "key": "hyperbolic",
-        "title": _("Hyperbolic API"),
-        "description": _("Hyperbolic API"),
-        "class": HyperbolicHandler,
-    }]
+        return [
+            HandlerDescription(
+                key="hyperbolic",
+                title="Hyperbolic API",
+                description="Use Hyperbolic.xyz API",
+                class=HyperbolicHandler,
+                website="https://hyperbolic.xyz"
+            )
+        ]
 ```
 
 If you are **contributing to Newelle**, then you can specify the handlers in `constants.py` in the same way.
