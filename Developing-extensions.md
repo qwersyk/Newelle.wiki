@@ -32,7 +32,9 @@ self.settings  # GIO settings of the application
 
 ## Settings and Dependency management
 Since `NewelleExtension` is a subclass of the `Handler` class, you can manage Extension settings and dependencies like you would do with normal handlers.
+
 **Very important**: The settings about added LLM/TTS/STT must not be set as extensions settings. Set them as settings in their handlers! 
+
 **Note**: The install method for extensions is always called when the extension is installed!
 
 Example of extension using extra settings: [Perchance Image Generator](https://github.com/FrancescoCaracciolo/NewelleExtensions/blob/main/extensions/perchance.py)
@@ -45,6 +47,7 @@ Extensions can add custom handlers using the methods
 - `get_rag_handlers`
 - `get_memory_handlers`
 - `get_embedding_handlers`
+- `get_websearch_handlers`
 
 For example, you can create an handler like this (assuming HyperbolicHanlder is an handler in the same file):
 ```python
