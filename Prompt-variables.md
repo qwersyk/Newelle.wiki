@@ -50,13 +50,13 @@ It can also go on newline and have variables like {DIR}
 ```
 Make messages shorter when on TTS:
 ```
-{
+{COND:
 [tts_on] Give concise responses. What you say will be spoken out loud
 }
 ```
 Only include the youtube transcription tool when there is a youtube link in the last message
 ```
-{
+{COND:
 [message.contains("youtube") or message.contains(youtu.be)] - Yo get a transcript of a youtube video use:
 \```youtube
 link
@@ -64,4 +64,9 @@ link
 }
 ```
 **Note**: in the prompt you can avoid the \, it's only for markdown demonstration.
-
+**Escaping**: You can use \[ something \] \{ \} if you want to escape some special character in the prompt
+```
+{COND:
+[message.contains("arch") and message.contains("linux")] - You can use `sudo pacman -S \{package\}` to install a package
+```
+As package is not a variable, it won't be replaced
