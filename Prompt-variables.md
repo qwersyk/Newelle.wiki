@@ -8,7 +8,7 @@ Prompts in Newelle are dynamic, you can specify these variables to add context t
 
 - - - 
 
-⚠️ **Not implemented yet**: Programmable prompts
+⚠️ **Available from v1.0**: Programmable prompts
 
 **Random Prompts**: choose one of the specified prompts randomly, format:
 ```
