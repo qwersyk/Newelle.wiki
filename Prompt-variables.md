@@ -58,6 +58,7 @@ Shows a prompt if a condition is verified.
 - `external_browser`: `bool`, if links open in external browser instead of integrated one
 - `history`: `string`, whole chat history
 - `message`: `string`, last user message
+- You can also use any prompt variable, like `distro`, `de` as strings
 
 ## Examples
 ```
