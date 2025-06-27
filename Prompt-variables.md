@@ -8,8 +8,9 @@ Prompts in Newelle are dynamic, you can specify these variables to add context t
 
 - - - 
 
-⚠️ **Available from v1.0**: Programmable prompts
+## ⚠️ **Available from v1.0**: Programmable prompts
 
+### Random Prompts
 **Random Prompts**: choose one of the specified prompts randomly, format:
 ```
 {RANDOM:
@@ -25,8 +26,40 @@ For example:
 [? 0.7] Prompt with 70% probabilities of being chosen
 }
 ```
+Probabilities don't have to sum to 1, they are considered weights.
 
-**Conditional Prompts**: 
+### Conditional Prompts
+Shows a prompt if a condition is verified.
+```
+{COND: 
+[condition 1] Prompt 1
+[condition 2] Prompt 2
+}
+```
+#### Supported things in condition expressions
+```
+{COND: 
+[var] Prompt to show if var is true
+[not var] Prompt to show if var is false
+[var and not var2] Prompt to show if var is true and var2 is false
+[var or var2] prompt to show if var is true or var2 is true
+[var.contains("text")] prompt to show if var contains text
+}
+```
+#### Supported variables in conditions
+- `tts_on`: `bool`, if TTS is on
+- `virtualization_on`: `bool`, if the command virtualization is enabled
+- `auto_run`: `bool`, if automatic command run is enabled
+- `websearch_on`: `bool`, if websearch is enabled
+- `rag_on`: `bool`, if RAG on documents (document reading) is enabled
+- `loacal_folder`: `bool`, if RAG on the local documents folder is enabled
+- `automatic_stt`: `bool`, if automatic stt is enabled
+- `profile_name`: `string`, current profile name
+- `external_browser`: `bool`, if links open in external browser instead of integrated one
+- `history`: `string`, whole chat history
+- `message`: `string`, last user message
+
+## Examples
 ```
 {COND:
 [tts_on] PROMPT1
