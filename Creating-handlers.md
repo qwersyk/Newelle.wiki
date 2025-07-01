@@ -291,7 +291,9 @@ Where:
 
 #### DownloadSetting
 ![image](https://github.com/user-attachments/assets/06a93ffe-158b-41d2-9a7d-b81ee3e045f3)
+
 The signature of the method is:
+
 ```python
     def DownloadSetting(key:str, title: str, description: str, is_installed: bool, callback: Callable, download_percentage: Callable, download_icon: str|None = None, 
                         folder: str|None = None, website: str|None = None, update_settings: bool = False, refresh: Callable|None = None, refresh_icon: str|None = None) -> dict:
