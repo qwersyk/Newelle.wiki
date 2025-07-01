@@ -220,6 +220,106 @@ You can set a setting with `set_setting("key", value)` even if the key is not li
 
 **Note**: the `get_extra_settings` method is dynamic, you can decide to hide/show some settings. You can call `self.settings_update()` in any moment to update the settings UI.
 
+#### EntrySetting
+![image](https://github.com/user-attachments/assets/2c684f7a-7fdc-4475-b3cd-d08784329f20)
+```python
+ExtraSettings.EntrySetting("apikey", "API Key", "The API key to use", "", password=True),
+ExtraSettings.EntrySetting("clear", "Clear property", "You can read the content in this", "default value"),
+```
+
+EntrySetting can display an entry where it is possible to enter a line of text. 
+It supports the `password` property, which sets the field as password and allows it to be removed from exports without password.
+
+#### MultilineEntrySetting
+![image](https://github.com/user-attachments/assets/b70ef37d-fef0-4abb-8e1d-f8936b67a781)
+```python
+ExtraSettings.MultilineEntrySetting("user_summary", "User Summary", "Current summary of the interactions with the assistant", ""),
+```
+MultilineEntrySetting is like an EntrySetting but multiline. It is ideal for long texts. It does not support the password property.
+#### ScaleSetting
+![image](https://github.com/user-attachments/assets/55a5c589-99ce-4180-be03-69eea8203981)
+```python
+ExtraSettings.ScaleSetting("amount", "Amount", "How much", 10, 0, 100, 0),
+```
+ScaleSetting adds a slider where the user can pick a number in an interval. 
+**Important**: The value is always given as a float.
+The full signature of the method is:
+```python
+def ScaleSetting(key: str, title: str, description: str, default: float, min: float, max: float, round: int,
+                     folder: str|None = None, website: str|None = None, update_settings: bool = False, refresh: Callable|None = None, refresh_icon: str|None = None) -> dict:
+```
+Where:
+- `min`: the minimum value of the setting                                   
+- `max`: the maximum value of the setting                               
+- `round`: the number of digits to round to                             
+
+#### ComboSetting
+![image](https://github.com/user-attachments/assets/edb060b7-c9da-453c-970f-69704a1d2cbb)
+```python
+ExtraSettings.ComboSetting("model", "Model", "The model to use", (("Model 1", "model1"), ("Model 2", "model2")), "model2", refresh= lambda x : self.get_models()),
+```
+ComboSetting adds a dropdown menu where you can select one of some entries.
+The values must be expressed as a tuple of tuples, containing as first element the "Display Name" of the item, and as second element the value of the item.
+
+The setting will be set to the value of the item.
+
+For example, if "Model 2" is selected, `self.get_setting("model")` will return "model2"
+
+#### ToggleSetting
+
+![image](https://github.com/user-attachments/assets/6efa7774-c5b3-4a02-b3be-b2834778c783)
+```python
+ExtraSettings.ToggleSetting("custom_model", "Custom Model", "Use a custom model", False),
+```
+ToggleSetting displays a simple switch. The value returned is a bool.
+
+#### ButtonSetting
+![image](https://github.com/user-attachments/assets/a628671f-af7a-453f-92f2-7873dff73a5b)
+```python
+ExtraSettings.ButtonSetting("update", "Update", "Update", lambda x: self.install(), "Update"),
+```
+ButtonSetting displays a simple button that does some action when clicked. The value of the setting is not touched by the program.
+This is the signature of the method:
+```python
+    def ButtonSetting(key:str, title: str, description: str, callback: Callable, label: str|None = None, icon: str|None = None,
+                      folder: str|None = None, website: str|None = None, update_settings: bool = False, refresh: Callable|None = None, refresh_icon: str|None = None) -> dict:
+```
+Where:
+- `callback`: the function that will be executed when the button is clicked, **takes the button as argument and runs in the UI thread**                            
+- `label`: if not None, the label of the button                                                               
+- `icon`: if not None, the icon of the button, icon and label can't be set at the same time                                    
+
+#### DownloadSetting
+![image](https://github.com/user-attachments/assets/06a93ffe-158b-41d2-9a7d-b81ee3e045f3)
+The signature of the method is:
+```python
+    def DownloadSetting(key:str, title: str, description: str, is_installed: bool, callback: Callable, download_percentage: Callable, download_icon: str|None = None, 
+                        folder: str|None = None, website: str|None = None, update_settings: bool = False, refresh: Callable|None = None, refresh_icon: str|None = None) -> dict:
+```
+Where:
+- `is_installed`: if True, the delete button will be shown
+- `callback`: the function that will be executed when the download or delete button is clicked. Must download the file ON THE SAME THREAD                                            
+- `download_percentage`: the function that will be periodically executed to get the download percentage (float between 0.0 and 1.0)
+- `download_icon`: if not None, the icon of the download button                                                                       
+                                                           
+DownloadSetting is used to allow the users to download elements (for example models) and keep track of the progress.
+
+**Important**: call `self.settings_update()` after deleting a model.
+
+You can find an example of DownloadSetting in the [whispercpp handler](https://github.com/qwersyk/Newelle/blob/master/src/handlers/stt/whispercpp_handler.py)
+
+#### NestedSetting
+![image](https://github.com/user-attachments/assets/29fb8895-49c5-4e00-97cb-47e99612dac2)
+
+```python
+            ExtraSettings.NestedSetting("nested", "Nested", "Nested", [
+                ExtraSettings.EntrySetting("apikey", "API Key", "The API key to use", "", password=True)
+            ])
+```
+
+NestedSetting is a setting that contains other settings in an expander. It can be used to group some settings.
+The value of the NestedSetting itself is not set by the user.
+
 ## Add the handler to the settings
 If you are building an **extension**, you can override the `get_llm_handlers`, `get_tts_handlers`,..., or the `get_stt_handlers` methods. 
 
