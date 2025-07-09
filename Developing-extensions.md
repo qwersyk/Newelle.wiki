@@ -422,3 +422,97 @@ class ArchWikiExtension(NewelleExtension):
 ```
 
 ![image](https://github.com/user-attachments/assets/cc4981a2-9d9d-40eb-abfc-15df6554e8d8)
+
+## TTS Speaker - Example of Mini App
+We will now build a simple mini app that makes use of Newelle's TTS in order to speak text written by the user.
+1. As always, first of all we define the base skeleton of the extension:
+```python
+from .extensions import NewelleExtension
+
+class TTSSpeaker(NewelleExtension):
+    id = "tts_speaker"
+    name="TTS Speaker"
+``` 
+
+2. We now add a menu entry to the add tab menu, in order to allow the user to open the mini app. Note that this is **not required** for all mini apps, as you can open them at any trigger (for example a codeblock or a user message).
+The title of the entry will be "TTS Speaker", the icon will be "audio-volume-high-symbolic", and when it's clicked, the function `self.open_tts_tab` (that we define next) will be called.
+```python
+from .handlers import TabButtonDescription
+
+    def add_tab_menu_entries(self) -> list:
+        return [
+            TabButtonDescription("TTS Speaker", "audio-volume-high-symbolic", lambda x,y : self.open_tts_tab(x))
+        ]
+...
+
+3. Now we have to create the actual mini app and add it to the tab. 
+We want to create a simple `MultilineEntry` on top of a button to trigger the speech.
+We create the previously used method:
+
+```python
+from .ui.widgets import MultilineEntry
+from gi.repository import Gtk, Gio
+...
+    def open_tts_tab(self, button):
+        # Base content of the mini-app
+        box = Gtk.Box(hexpand=True, vexpand=True, orientation=Gtk.Orientation.VERTICAL, halign=Gtk.Align.FILL, valign=Gtk.Align.CENTER)
+        # Create a MultilineEntry to input text
+        entry = MultilineEntry()
+        entry.set_margin_end(10)
+        entry.set_margin_start(10)
+        entry.set_margin_top(10)
+        entry.set_margin_bottom(10)
+        entry.set_hexpand(True)
+        # Add the entry to the box 
+        box.append(entry)
+
+        # Add the button to trigger the TTS
+        button = Gtk.Button(css_classes=["suggested-action"], label="Speak")
+        button.set_margin_end(10)
+        button.set_margin_start(10)
+        button.set_margin_top(10)
+        button.set_margin_bottom(10)
+        button.connect("clicked", self.speak, entry)
+        box.append(button)
+        
+        # Key section of the code
+        # Create a new tab with the content     
+        tab = self.ui_controller.add_tab(box)
+        # Set title and icon to the tab 
+        tab.set_title("TTS Speaker")
+        tab.set_icon(Gio.ThemedIcon(name="audio-volume-high-symbolic"))
+```
+
+4. We define the `self.speak` method in order to trigger the speech synthesis.
+
+```python
+from .handlers import TabButtonDescription, ErrorSeverity
+from threading import Thread 
+
+    def speak(self, button, entry: MultilineEntry):
+        text = entry.get_text()
+        if self.tts is not None:
+            # Start on another thread to not hang the UI
+            Thread(target=self.tts.play_audio, args=(text,)).start()
+        else:
+            self.throw("TTS is not enabled", ErrorSeverity.ERROR)
+```
+This method:
+- Gets the text from the MultilineEntry
+- Checks that the tts handler is set
+    - If it's not set, shows a dialog explaining the error
+    - It it's set, runs play audio on another thread. Remember to always run blocking operations on another thread in order to no freeze the UI. 
+
+Also, remember to run UI operations always on the main thread, otherwise crashes may occour.
+In case you have to edit some things on the UI from another thread, run the changes like this:
+
+```python
+def ui_change():
+    Gtk..
+
+GLib.idle_add(ui_change)
+```
+
+And here is your stunning mini app:
+![image](https://github.com/user-attachments/assets/4b8c8d85-5b32-4385-867f-140e2f7ce500)
+
