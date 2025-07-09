@@ -27,13 +27,23 @@ In every Newelle extension, you can use these variables:
 ```python
 self.pip_path  # Path to the pip directory, useful if you want to install new python packages
 self.extension_path  # Path for cache, where you can put temporary files (shared with other extensions)
-self.settings  # GIO settings of the application
+self.settings  # GIO settings of the application, this is generally not intended to be used
+# For estensions settings use self.set_setting() and self.get_setting() like in handlers
+self.ui_controller # UI Controller instance, explained better later
+# Handlers
+self.llm # LLM Handler
+self.secondary_llm # Secondary LLM handler (can be none)
+self.tts # TTS Handler
+self.stt # STT Handler
+self.rag # RAG Handler
+self.memory # Memory Hanlder
+self.websearch # Websearch Handler
 ```
 
 ## Settings and Dependency management
 Since `NewelleExtension` is a subclass of the `Handler` class, you can manage Extension settings and dependencies like you would do with normal handlers.
 
-**Very important**: The settings about added LLM/TTS/STT must not be set as extensions settings. Set them as settings in their handlers! 
+**Very important**: The settings about added LLM/TTS/STT... must not be set as extensions settings. Set them as settings in their handlers! 
 
 **Note**: The install method for extensions is always called when the extension is installed!
 
@@ -172,6 +182,43 @@ You can do it by implementing the methods:
 **postprocess_history** is called after the LLM response and before the message is redered, the whole chat history (excluding the bot response, in Newelle format) and the bot response is given as a string. You must return the updated history and the updated bot response.
 
 **Note**: If you add or delete a message, the whole chat history will be reloaded. If you edit a message, only that message will be updated. **Console messages and prompts get only updated in history but they don't have changes on the UI**. 
+
+## Building Mini Apps
+Mini apps are extensions that create tabs the user can interact with. 
+This requires GTK programming, but you can also show Web Interfaces using the `BrowserWidget` widget. 
+Good examples of extensions that make use of this functionality are [Newelle Calendar](https://github.com/FrancescoCaracciolo/Newelle-Calendar) and [AI Webnavigator](https://github.com/FrancescoCaracciolo/AI-WebNavigator).
+### Adding the mini app to the available tabs
+In case you want your mini-app to be launched (also) manually via the new tab menu, you can add it as an entry overriding the `add_tab_menu_entries`.
+For example:
+```python
+from .handlers import TabButtonDescription
+...
+    def add_tab_menu_entries(self) -> list:
+        return [
+            TabButtonDescription("Calendar tab", "month-symbolic", lambda x, y: self.open_calendar(x))
+        ]
+```
+`TabButtonDescription` is defined as follows:
+```python
+def TabButtonDescription(title: str, icon: GdkPixbuf.Pixbuf | str | Gtk.IconPaintable, callback):
+    """Generate a "new tab button"
+
+    Args:
+        title: Title of the button
+        icon: Icon of the button
+        callback: Callback of the button
+    """
+    return title, icon, callback
+```
+### Creating a custom tab
+You can add a tab at any point of the code using this method:
+ 
+```python
+tab = self.ui_controller.add_tab(widget)
+```
+Where widget is a GTK Widget.
+That returns an [Adw.TabPage](https://gnome.pages.gitlab.gnome.org/libadwaita/doc/1.4/class.TabPage.html).
+
 # Tips and Tricks
 ## LSP Autocomplete while coding and extension
 To get LSP working correctly while coding, you have to:
