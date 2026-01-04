@@ -2,7 +2,8 @@ Newelle extensions are simple python files that can extend Newelle capabilities 
 - Editing history
 - Adding new handlers (for LLM, TTS, STT, Embedding, Long Term Memory, RAG and Web Search)
 - Adding new prompts
-- Replacing codeblocks with custom GTK widgets or text to be sent to the LLM (for example, mathematical results)
+- Adding new tools
+- Replacing codeblocks with custom GTK widgets or text to be sent to the LLM (Note: these are "old" tools)
 - Showing custom tabs / mini applications
 
 Developing an extension **does not require deep knowledge of the project codebase or the GTK framework**.
@@ -84,7 +85,109 @@ class MyCustomExtension(NewelleExtension):
     }]
 ```
 The handler will appear in settings. The procedure is analog for TTS and STT handlers
+## Adding tools
+Tools in Newelle can not only give answers to LLM query, but also display custom widgets to the user.
+You can add tools by overriding the `get_tools` function in your extension.
+### Simple Tools
+If you want to create an easy tool that just takes some arguments and returns some text, you can do that pretty easily using the `create_io_tool` method:
+```python
+from .extensions import NewelleExtension
+from .tools import create_io_tool
+
+class FileReaderExtension(NewelleExtension):
+    id = "file-reader"
+    name = "File Reader"
+
+    def read_file(self, path: str):
+        with open(path, "r") as f:
+            return f.read()
+
+    def get_tools(self) -> list:
+        return [
+            create_io_tool("read-file", "Read a file given its path", self.read_file),
+        ]
+```
+Basically, you can turn any python function in a simple tool. 
+### Tools that also display widgets
+In case you want to create a more advanced tool, that also displays the widget, you have to use the `Tool` and `ToolResult` classes.
+
+- `Tool` is a class to define a tool that runs a python function
+- `ToolResult` is the class of the object you have to return in your function
+
+Here is the specification of `Tool`
+```python
+class Tool:
+    def __init__(self, name: str, description: str, func: Callable, schema: Dict[str, Any] = None, run_on_main_thread: bool = False, title: str = None, prompt_editable: bool = True, restore_func: Callable = None):
+```
+- `name`: is the name of the tool, used when the LLM calls it
+- `description`: tells the LLM what the tool does
+- `func`: the function that is run when the tool is used by the LLM, must return a `ToolResult`. **NOTE:** func is run on the main thread
+- `schema`: arguements of the funciton, you can leave it to None as it will automatically detect them
+- `title`: display name of the tool in the settings
+- `restore_func`: the function that is called when the call is displayed in the chat history. Also takes the msgid to identify the message. By default does nothing.
+
+`ToolResult` instead is a simple class, you must use it this way:
+- `result.set_widget(widget)` to set the widget to return, in case you don't want to return any widget just put None
+- `result.set_output(out)` to set the text output given to the LLM, **set it to None** if you want to only display the widget
+**Important Note**: You have to return the value in a small amount of time since the function is run on the main thread. If getting the output takes time, run it on another thread.
+**Always**:
+- Execute `set_output` or the tool will stall
+- If getting the value to put in set_output takes time, run it on another thread, the program will wait for you to run set_output
+- Remember that you can get the current message id inside a tool call using "self.ui_controller.get_current_message_id()"
+##### Example
+```python
+from .tools import ToolResult, Tool
+from .extensions import NewelleExtension
+from gi.repository import Gtk, WebKit
+import threading 
+import requests
+class DivergenceExtension(NewelleExtension):
+    name = "Divergence Meter"
+    id="divergence"
+
+    def get_widget(self):
+        webview = WebKit.WebView()
+        webview.set_size_request(400, 150)
+        webview.load_uri("https://divergence.nyarchlinux.moe/lite.html")
+        webview.set_sensitive(False)
+        return webview
+
+    def get_divergence(self):
+        # Initialize the result
+        result = ToolResult()
+        # Get the widget
+        widget = self.get_widget()
+        result.set_widget(widget)
+        # Create the function to run on another thread 
+        # that gives the output to give to the LLM
+        def get_divergence_request():
+            content = requests.get("https://divergence.nyarchlinux.moe/api/divergence")
+            j = content.json()
+            r = j["divergence"]
+            result.set_output(str(r))
+        # Start the function on another thread
+        th = threading.Thread(target=get_divergence_request)
+        th.start()
+        self.ui_controller.require_tool_update()
+        # Return the result
+        return result
+
+    def restore_divergence(self, msg_id):
+        # Restore function, run when the history is loaded
+        # it should take the old result of the function and show it
+        result = ToolResult()
+        result.set_output(None)
+        return result
+
+    def get_tools(self) -> list:
+        # Add the tool to the list of tools
+        return [Tool("divergence", "Get the current worldline divergence number", self.get_divergence)]
+```
+#### Other tricks
+- The tools are loaded once with your extension, if your extension provides new tools, you can update them using `self.ui_controller.require_tool_update()`
+
 ## Replacing codeblocks
+**Note**: This was the old way to create tools, if you want to create a tools, use the [Tools](#adding-tools).
 If the llm generates a codeblock, for example
 ```markdown
 ```mmd
