@@ -117,7 +117,7 @@ In case you want to create a more advanced tool, that also displays the widget, 
 Here is the specification of `Tool`
 ```python
 class Tool:
-    def __init__(self, name: str, description: str, func: Callable, schema: Dict[str, Any] = None, run_on_main_thread: bool = False, title: str = None, prompt_editable: bool = True, restore_func: Callable = None):
+    def __init__(self, name: str, description: str, func: Callable, schema: Dict[str, Any] = None, run_on_main_thread: bool = False, title: str = None, prompt_editable: bool = True, restore_func: Callable = None, default_on: bool = True, tools_group: str = None, icon_name: str = None):
 ```
 - `name`: is the name of the tool, used when the LLM calls it
 - `description`: tells the LLM what the tool does
@@ -125,6 +125,9 @@ class Tool:
 - `schema`: arguements of the funciton, you can leave it to None as it will automatically detect them
 - `title`: display name of the tool in the settings
 - `restore_func`: the function that is called when the call is displayed in the chat history. Also takes the msgid to identify the message. By default does nothing.
+- `default_on`: if the tool is on by default
+- `tools_group`: name of the tool group it belongs to
+- `icon_name`: name of the icon to show near the tool in the settings
 
 `ToolResult` instead is a simple class, you must use it this way:
 - `result.set_widget(widget)` to set the widget to return, in case you don't want to return any widget just put None
