@@ -100,16 +100,19 @@ This is an example that just gives you the list of prompts as a response.
 
 # Local Models
 Currently there are two ways to use local models in Newelle.
-## "Local Model" (GPT4All)
-Newelle provides a simple way to download and use local models without any other setup.
+## "Local Model" (llamacpp)
+Newelle provides a simple way to download and use local models without any other setup. (By default they run on CPU)
+<img width="559" height="465" alt="image" src="https://github.com/user-attachments/assets/0bc92542-38b6-4543-abd0-f9daee2971c2" />
 
-![image](https://github.com/user-attachments/assets/00288c63-42af-49e7-a656-e58c4335bc12)
+In case you want to install llamacpp with GPU acceleartion, click on the "install" button, select your hardware and follow the setup wizard.
+Newelle already offers optimized cmake flags by default, but you can also add your own. 
 
-You can easily see some information about the model, its size and download it on the fly.
-### Limitations
-While this method is easy and convenient, at the moment it has these issues:
-- It has some issues loading chat history from previous conversations
-- Performance might not be the best
+<img width="556" height="596" alt="image" src="https://github.com/user-attachments/assets/c2bd2aae-bd01-4b6f-9d24-697112c68272" />
+
+Clicking on model library, you can easily explore and download new models.
+<img width="682" height="649" alt="image" src="https://github.com/user-attachments/assets/522d0139-f01a-43cf-9e8c-decbbf4c4d04" />
+
+You can also put your own models in GGUF format in the custom models folder.
 
 ## Ollama
 In Newelle you can use your own Ollama instance.
