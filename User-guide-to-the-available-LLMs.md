@@ -3,7 +3,7 @@
 This page explains how to configure Newelle for the best assistant experience based on your needs.
 **Note**: Newelle can support basically any LLM provider, officially or through extensions. If you think something is missing, open an issue.
 
-By default, Newelle will use our demo API, that uses Gemini Flash 2.0. It is limited and it's intended use is **only to make new users try out Newelle before configuring**.
+By default, Newelle will use our demo API. It is limited and it's intended use is **only to make new users try out Newelle before configuring**.
 
 **Recommended Providers:**
 
@@ -16,9 +16,28 @@ Note: Multiple providers give free API Keys that have limits compatible for pers
 
 Here is the list of the supported providers ordered by how recommended they are.
 
+## Ollama Cloud
+#### How to get a free API key
+1. Go to [https://ollama.com/](https://ollama.com/) and register
+2. Go to [Ollama Settings](https://ollama.com/settings) and create a new API Key
+<img width="645" height="650" alt="image" src="https://github.com/user-attachments/assets/e6289def-6774-4aec-b7b1-6cc9f4f2db0a" />
+
+3. Click on "Add an API Key"
+<img width="645" height="650" alt="image" src="https://github.com/user-attachments/assets/8c87cf64-141c-4c3f-981c-443d3e12edd3" />
+
+4. Give a name to the key, create it and copy it
+
+#### Using Ollama Cloud API Key in Newelle
+1. Open Newelle settings.
+2. Choose "Ollama Cloud" as the provider. (Click the install button near that row if you have not done so)
+3. Paste your Ollama Cloud API key into the "API Key" field.
+4. Select the desired model
+<img width="571" height="410" alt="image" src="https://github.com/user-attachments/assets/72643057-f942-4d68-9116-870bf00725f6" />
+
 ## Groq
 #### How to get a free API Key
-Groq offers a free API key with generous limits, ideal for personal use.
+Groq offers a free API key with generous limits and very fast inference speeds. At the moment, they don't offer many good models, therefore it is not the best option anymore.
+
 
 1. Visit the Groq console: [Groq Console](https://console.groq.com)
 2. Sign up with your email address (verification required).
@@ -102,9 +121,11 @@ This is an example that just gives you the list of prompts as a response.
 Currently there are two ways to use local models in Newelle.
 ## "Local Model" (llamacpp)
 Newelle provides a simple way to download and use local models without any other setup. (By default they run on CPU)
-<img width="559" height="465" alt="image" src="https://github.com/user-attachments/assets/0bc92542-38b6-4543-abd0-f9daee2971c2" />
 
-In case you want to install llamacpp with GPU acceleartion, click on the "install" button, select your hardware and follow the setup wizard.
+<img width="625" height="585" alt="image" src="https://github.com/user-attachments/assets/6e2cec6d-dc28-4108-989d-f4f829316f90" />
+
+In case you want to install llamacpp with GPU acceleration, click on the "install" button, select your hardware and follow the setup wizard.
+You can either choose to install a prebuilt binary of Llama.cpp or compile it on your machine.
 Newelle already offers optimized cmake flags by default, but you can also add your own. 
 
 <img width="556" height="596" alt="image" src="https://github.com/user-attachments/assets/c2bd2aae-bd01-4b6f-9d24-697112c68272" />
