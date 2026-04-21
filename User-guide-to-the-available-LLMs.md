@@ -14,6 +14,9 @@ For a more reliable and personalized experience, we strongly recommend using:
 
 Note: Multiple providers give free API Keys that have limits compatible for personal use. [This list contains a lot of Free LLM API providers](https://github.com/cheahjs/free-llm-api-resources).
 
+**If you need a provider that is not in Newelle's list, you can check if there is an extension here**: https://github.com/FrancescoCaracciolo/Newelle-LLMS
+
+**Newelle supports any OpenAI-Compatible provider**. Instructions [here](#open-ai-api)
 Here is the list of the supported providers ordered by how recommended they are.
 
 ## Ollama Cloud
