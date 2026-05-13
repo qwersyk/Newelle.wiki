@@ -9,5 +9,7 @@ Welcome to the Newelle wiki!
     * [**Developing extensions**](https://github.com/qwersyk/Newelle/wiki/Developing-extensions)
     * [**Creating handlers**](https://github.com/qwersyk/Newelle/wiki/Creating-handlers)
     * [**Creating LLM handlers**](https://github.com/qwersyk/Newelle/wiki/Creating-an-LLM-Hanlder)
+    * [**Creating Tools**](https://github.com/qwersyk/Newelle/wiki/Creating-Tools)
+    * [**Creating Interfaces**](https://github.com/qwersyk/Newelle/wiki/Creating-Interfaces)
 - Packaging guides:
     * [**Building Newelle without Flatpak**](https://github.com/qwersyk/Newelle/wiki/Building-Newelle-without-Flatpak)

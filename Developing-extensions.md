@@ -1,8 +1,9 @@
 Newelle extensions are simple python files that can extend Newelle capabilities in these ways:
 - Editing history
-- Adding new handlers (for LLM, TTS, STT, Embedding, Long Term Memory, RAG and Web Search)
+- Adding new handlers (for LLM, TTS, STT, Embedding, Long Term Memory, RAG, Web Search, and Interfaces)
 - Adding new prompts
 - Adding new tools
+- Adding slash commands
 - Replacing codeblocks with custom GTK widgets or text to be sent to the LLM (Note: these are "old" tools)
 - Showing custom tabs / mini applications
 
@@ -88,6 +89,9 @@ The handler will appear in settings. The procedure is analog for TTS and STT han
 ## Adding tools
 Tools in Newelle can not only give answers to LLM query, but also display custom widgets to the user.
 You can add tools by overriding the `get_tools` function in your extension.
+
+For a comprehensive guide on all tool features (lazy loading, InteractionOption, ToolRegistry, create_io_tool, tool groups, etc.), see [**Creating Tools**](https://github.com/qwersyk/Newelle/wiki/Creating-Tools).
+
 ### Simple Tools
 If you want to create an easy tool that just takes some arguments and returns some text, you can do that pretty easily using the `create_io_tool` method:
 ```python
@@ -117,26 +121,43 @@ In case you want to create a more advanced tool, that also displays the widget, 
 Here is the specification of `Tool`
 ```python
 class Tool:
-    def __init__(self, name: str, description: str, func: Callable, schema: Dict[str, Any] = None, run_on_main_thread: bool = False, title: str = None, prompt_editable: bool = True, restore_func: Callable = None, default_on: bool = True, tools_group: str = None, icon_name: str = None):
+    def __init__(self, name: str, description: str, func: Callable, schema: Dict[str, Any] = None, run_on_main_thread: bool = False, title: str = None, prompt_editable: bool = True, restore_func: Callable = None, default_on: bool = True, tools_group: str = None, icon_name: str = None, default_lazy_load: bool = False):
 ```
 - `name`: is the name of the tool, used when the LLM calls it
 - `description`: tells the LLM what the tool does
 - `func`: the function that is run when the tool is used by the LLM, must return a `ToolResult`. **NOTE:** func is run on the main thread
-- `schema`: arguements of the funciton, you can leave it to None as it will automatically detect them
+- `schema`: arguments of the function, you can leave it to None as it will automatically detect them
 - `title`: display name of the tool in the settings
 - `restore_func`: the function that is called when the call is displayed in the chat history. Also takes the msgid to identify the message. By default does nothing.
 - `default_on`: if the tool is on by default
 - `tools_group`: name of the tool group it belongs to
 - `icon_name`: name of the icon to show near the tool in the settings
+- `default_lazy_load`: if True, the tool's full schema is not sent in the system prompt. Only name+description is sent, and the LLM must call `tool_search` to get the full schema. Useful for rarely-used tools.
 
 `ToolResult` instead is a simple class, you must use it this way:
 - `result.set_widget(widget)` to set the widget to return, in case you don't want to return any widget just put None
 - `result.set_output(out)` to set the text output given to the LLM, **set it to None** if you want to only display the widget
+- `result.set_display_text(text)` to set text shown to the user instead of the raw output
+- `result.set_intreaction_options(options)` to set `InteractionOption` choices for user decisions
+- `result.cancel()` to cancel the tool execution
+
 **Important Note**: You have to return the value in a small amount of time since the function is run on the main thread. If getting the output takes time, run it on another thread.
 **Always**:
 - Execute `set_output` or the tool will stall
 - If getting the value to put in set_output takes time, run it on another thread, the program will wait for you to run set_output
 - Remember that you can get the current message id inside a tool call using "self.ui_controller.get_current_message_id()"
+
+#### InteractionOption
+For tools that require user interaction, use `InteractionOption`:
+```python
+from .tools import InteractionOption
+
+result.set_intreaction_options([
+    InteractionOption("Accept", lambda: self.do_accept()),
+    InteractionOption("Skip", lambda: result.cancel()),
+])
+result.requires_interaction = True
+```
 ##### Example
 ```python
 from .tools import ToolResult, Tool
@@ -277,6 +298,22 @@ Extensions can add custom prompts in order to make the llm use their capabilitie
             }
         ]
 ```
+
+You can also use the `PromptDescription` helper:
+```python
+from .handlers.descriptors import PromptDescription
+
+PromptDescription(
+    key="my_prompt",
+    title="My Prompt",
+    description="What this prompt does",
+    text="The actual prompt text",
+    setting_name="my_prompt",  # Optional, defaults to key
+    editable=True,
+    default=True,
+    show_in_settings=True,
+)
+```
 ## Editing history
 Extensions can edit the current chat history. 
 You can do it by implementing the methods:
@@ -285,9 +322,97 @@ You can do it by implementing the methods:
 
 **preprocess_history** is called before the LLM, the whole chat history (in Newelle format) is given with the list of prompts. The function must return the edited history and prompts.
 
-**postprocess_history** is called after the LLM response and before the message is redered, the whole chat history (excluding the bot response, in Newelle format) and the bot response is given as a string. You must return the updated history and the updated bot response.
+**postprocess_history** is called after the LLM response and before the message is rendered, the whole chat history (excluding the bot response, in Newelle format) and the bot response is given as a string. You must return the updated history and the updated bot response.
 
 **Note**: If you add or delete a message, the whole chat history will be reloaded. If you edit a message, only that message will be updated. **Console messages and prompts get only updated in history but they don't have changes on the UI**. 
+
+## Adding Slash Commands
+
+Extensions can add slash commands that users can type in the chat input by overriding `get_commands()`:
+
+```python
+from .tools import Command
+
+class MyExtension(NewelleExtension):
+    def get_commands(self) -> list[Command]:
+        return [
+            Command(
+                name="mycommand",
+                description="Does something useful",
+                func=self.do_something,
+                icon_name="star-symbolic",
+            ),
+        ]
+    
+    def do_something(self):
+        # Your command logic here
+        return "Command executed!"
+```
+
+Commands auto-detect their argument schema from function type hints (same as Tools).
+
+## Adding Interface Handlers
+
+Extensions can provide custom interfaces (API servers, bots, etc.) using `get_interface_handlers()`:
+
+```python
+class MyExtension(NewelleExtension):
+    def get_interface_handlers(self) -> list[dict]:
+        return [
+            HandlerDescription(
+                key="my-interface",
+                title="My Interface",
+                description="Description of my interface",
+                handler_class=MyInterfaceHandler,
+            )
+        ]
+```
+
+See [**Creating Interfaces**](https://github.com/qwersyk/Newelle/wiki/Creating-Interfaces) for a complete guide.
+
+## Advanced Codeblock Features
+
+### Provides Both Widget and Answer
+
+If your extension provides both a visual widget AND text for the LLM from a single codeblock, override `provides_both_widget_and_answer()`:
+
+```python
+def provides_both_widget_and_answer(self, codeblock: str, lang: str) -> bool:
+    return True  # Both get_gtk_widget() and get_answer() will be called
+```
+
+### Restoring Widgets from History
+
+When a chat is loaded from history, by default `get_gtk_widget()` is called again. If you need different behavior during restore (e.g., using saved data), override `restore_gtk_widget()`:
+
+```python
+def restore_gtk_widget(self, codeblock: str, lang: str, msg_uuid=None) -> Gtk.Widget | None:
+    # msg_uuid can be used to retrieve saved tool results
+    output = self.ui_controller.get_tool_result_by_id(msg_uuid)
+    # ... build widget using saved output
+```
+
+### Uninstall Cleanup
+
+Override `on_uninstall()` to clean up resources when your extension is removed:
+
+```python
+def on_uninstall(self):
+    """Hook called when the extension is being uninstalled."""
+    # Clean up files, stop services, etc.
+    import shutil
+    shutil.rmtree(self.extension_path, ignore_errors=True)
+```
+
+### Chat Tab Access
+
+If your extension needs access to the current chat tab (e.g., for commands that interact with the chat UI):
+
+```python
+def set_chat_tab(self, chat_tab):
+    """Set the current chat tab for commands to access."""
+    self.chat_tab = chat_tab
+``` 
 
 ## Building Mini Apps
 Mini apps are extensions that create tabs the user can interact with. 

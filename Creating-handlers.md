@@ -9,6 +9,7 @@ Supported handlers:
 - `RAGHandler`: handle document reading
 - `MemoryHandler`: handle long term memory
 - `EmbeddingHandler`: handle text embedding (making sentences into vectors for RAG)
+- `Interface`: handle external interfaces (API servers, bots, etc.)
 
 
 This is an UML diagram of the structure
@@ -22,6 +23,7 @@ classDiagram
     Handler <|-- RAGHandler
     Handler <|-- MemoryHandler
     Handler <|-- EmbeddingHandler
+    Handler <|-- Interface
 
     RAGHandler "1" *-- "1" RAGIndex : builds / queries
 
@@ -253,6 +255,24 @@ Where:
 - `max`: the maximum value of the setting                               
 - `round`: the number of digits to round to                             
 
+#### SpinSetting
+![image](https://github.com/user-attachments/assets/55a5c589-99ce-4180-be03-69eea8203981)
+```python
+ExtraSettings.SpinSetting("port", "Port", "Port to bind to", 8080, 1, 65535, step=1, page=10, round=0),
+```
+SpinSetting displays a spin button (numeric entry with up/down arrows) for precise numeric input.
+The full signature of the method is:
+```python
+def SpinSetting(key: str, title: str, description: str, default: float, min: float, max: float, step: float = 1.0, page: float = 10.0, round: int = 0,
+                     folder: str|None = None, website: str|None = None, update_settings: bool = False, refresh: Callable|None = None, refresh_icon: str|None = None) -> dict:
+```
+Where:
+- `min`: the minimum value of the setting
+- `max`: the maximum value of the setting
+- `step`: the step increment when clicking up/down arrows
+- `page`: the page increment for larger jumps
+- `round`: the number of digits to round to (0 for integers)
+
 #### ComboSetting
 ![image](https://github.com/user-attachments/assets/edb060b7-c9da-453c-970f-69704a1d2cbb)
 ```python
@@ -336,7 +356,7 @@ class MyCustomExtension(NewelleExtension):
                 key="hyperbolic",
                 title="Hyperbolic API",
                 description="Use Hyperbolic.xyz API",
-                class=HyperbolicHandler,
+                handler_class=HyperbolicHandler,
                 website="https://hyperbolic.xyz"
             )
         ]
@@ -361,6 +381,63 @@ from .handlers import ErrorSeverity
 
 # Show a small toast at the bottom of the window
 self.throw("Error text", ErrorSeverity.WARNING)
-# Show an error dialog with configrmation
+# Show an error dialog with confirmation
 self.throw("Error text", ErrorSeverity.ERROR)
 ```
+
+`ErrorSeverity` is an enum with three levels:
+- `ErrorSeverity.NONE` — No error
+- `ErrorSeverity.WARNING` — Shows a toast notification at the bottom of the window
+- `ErrorSeverity.ERROR` — Shows an error dialog with confirmation
+
+## Handler Description Helper
+
+When adding handlers to an extension or to `constants.py`, use the `HandlerDescription` helper:
+
+```python
+from .handlers.descriptors import HandlerDescription
+
+HandlerDescription(
+    key="myhandler",          # Unique key
+    title="My Handler",       # Display name
+    description="Description",# Short description
+    handler_class=MyHandler,  # Handler class
+    website="https://...",    # Optional website URL
+    primary=True,             # Show as primary (STT only)
+    secondary=True,           # Available as secondary (LLM and STT)
+    wakeword=False,           # Available for wakeword detection (STT only)
+)
+```
+
+## Handler-Specific Tools
+
+Some handlers can provide tools via the `get_tools()` method. This is available on `RAGHandler` and `MemoryHandler`:
+
+```python
+class MyMemoryHandler(MemoryHandler):
+    def get_tools(self) -> list:
+        return [
+            create_io_tool("remember", "Store a memory", self.store_memory),
+        ]
+```
+
+The tools returned by handlers are automatically registered and available to the LLM.
+
+## Interface Handlers
+
+Extensions can add custom interfaces (API servers, bots, etc.) using `get_interface_handlers()`:
+
+```python
+class MyCustomExtension(NewelleExtension):
+    def get_interface_handlers(self) -> list[dict]:
+        return [
+            HandlerDescription(
+                key="my-interface",
+                title="My Interface",
+                description="Description of my interface",
+                handler_class=MyInterfaceHandler,
+            )
+        ]
+```
+
+See [**Creating Interfaces**](https://github.com/qwersyk/Newelle/wiki/Creating-Interfaces) for a complete guide.
