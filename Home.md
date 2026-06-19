@@ -5,6 +5,7 @@ Welcome to the Newelle wiki!
     * [**User guide to Extensions**](https://github.com/qwersyk/Newelle/wiki/User-guide-to-Extensions)
     * [**Prompt Variables**](https://github.com/qwersyk/Newelle/wiki/Prompt-variables)
     * [**MCP User Guide**](https://github.com/qwersyk/Newelle/wiki/MCP-User-Guide)
+    * [**Desktop Automation**](https://github.com/qwersyk/Newelle/wiki/Desktop-Automation)
 - Developer guides:
     * [**Developing extensions**](https://github.com/qwersyk/Newelle/wiki/Developing-extensions)
     * [**Creating handlers**](https://github.com/qwersyk/Newelle/wiki/Creating-handlers)
