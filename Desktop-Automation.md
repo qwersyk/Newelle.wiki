@@ -4,7 +4,7 @@ This guide contains instructions, MCP Servers, and Extensions on how to configur
 For Gnome, there is [Gnome MCP Server](https://github.com/bilelmoussaoui/gnome-mcp-server).
 This server provides tools for screenshots, window management, calendar, contacts, toggle management and much more.
 Installation instructions:
-1. If you are running the flatpak version ensure that sandbox escape is enabled: github.com/qwersyk/Newelle#permission 
+1. If you are running the flatpak version ensure that [sandbox escape is enabled](https://github.com/qwersyk/Newelle#permission) 
 1. Install Gnome MCP server (Follow instructions [here](https://github.com/bilelmoussaoui/gnome-mcp-server))
 2. Go to Newelle's settings
 3. Go in the "Tools" section
