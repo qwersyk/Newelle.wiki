@@ -1,11 +1,12 @@
 This guide contains instructions, MCP Servers, and Extensions on how to configure desktop automations with specific Desktop Environments
 
 ## Gnome
-**Warning**: If you are on Newelle <1.4.5, this is not supported on flatpak version. For native version you need to specify the full path `//home/user/.cargo/bin/gnome-mcp-server`.
-
 For Gnome, there is [Gnome MCP Server](https://github.com/bilelmoussaoui/gnome-mcp-server).
 This server provides tools for screenshots, window management, calendar, contacts, toggle management and much more.
 Installation instructions:
+
+**Warning**: If you are on Newelle <1.4.5, this is not supported on flatpak version. For native version you need to specify the full path `//home/user/.cargo/bin/gnome-mcp-server`.
+
 1. If you are running the flatpak version ensure that [sandbox escape is enabled](https://github.com/qwersyk/Newelle#permission) 
 1. Install Gnome MCP server (Follow instructions [here](https://github.com/bilelmoussaoui/gnome-mcp-server))
 2. Go to Newelle's settings
