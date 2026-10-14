@@ -21,7 +21,7 @@ Exposes the current LLM as an OpenAI-compatible API server. Supports LLM chat co
 | `POST` | `/v1/audio/transcriptions` | Speech-to-Text transcription |
 | `POST` | `/v1/embeddings` | Text embeddings |
 
-**v2 differences:** The `/v2/chat/completions` endpoint runs the full Newelle agent with tools, commands, and per-user persistent chat (chat history is maintained across requests for the same user).
+**v2 differences:** The `/v2/chat/completions` endpoint runs the full Newelle agent with tools, commands, and per-user persistent chat (the request's `user` value selects a chat in the active workspace; only the latest user message is taken from the request, while history is maintained by Newelle).
 
 **Authentication:** Set an API key in settings; requests need `Authorization: Bearer <key>` header or `?api_key=<key>` query parameter.
 
@@ -55,6 +55,13 @@ Chat with Newelle via Telegram. Features:
 |---------|-------------|
 | `/start` | Welcome message with available commands |
 | `/new [name]` | Create a new chat for this user |
+| `/workspaces` | List workspaces |
+| `/workspace <name-or-id>` | Switch workspace |
+| `/workspace new <name>` | Create and switch to a workspace |
+| `/workspace rename`, `profile`, or `path` followed by a value | Edit the current workspace |
+| `/workspace delete <name-or-id>` | Delete a workspace, moving its chats/folders to Default |
+| `/move_workspace <chat_id> <name-or-id>` | Move a chat to a workspace |
+| `/mode [name]` | List modes or switch mode |
 | `/models` | List available LLM providers and models |
 | `/model [provider:]model` | Switch the current model |
 | `/profile <name>` | Switch to a different profile |
@@ -69,24 +76,47 @@ Chat with Newelle via Telegram. Features:
 | `/autoexec` | Toggle auto command execution |
 | `/option <n>` | Choose a pending tool interaction option |
 
-## Starting an interface
-Interfaces can be started via GUI or Terminal. 
-#### Starting an interface via GUI
-TODO
-#### Starting an interface via Terminal
-> [!WARNING]
-> The following commands will consider Newelle installed as a package.
-> If you installed Newelle as a flatpak, run `flatpak run io.github.qwersyk.Newelle` instead of `newelle`
+Workspace selection is shared by clients using the same Newelle controller. API v2 can optionally use `!` instead of `/` for commands; see the interface's settings.
 
-- **Listing the available interfaces**
+### MCP Server (`mcp`)
+
+Expose Newelle tools to third-party MCP clients over streamable HTTP (`http://<host>:<port>/mcp`, default `http://127.0.0.1:8081/mcp`).
+
+Features:
+- Advertises every registered tool with its full JSON schema (tool lazy loading is ignored)
+- Per-tool `expose-<tool>` toggles plus an `Only expose enabled tools` option that respects tool settings, web-search toggle, and Mode overrides
+- Interactive tools (confirmations, approvals) forwarded as elicitation forms; clients without elicitation support get an error
+- Optional API-key auth (`Authorization: Bearer <key>` header or `?api_key=<key>` query), CORS enabled
+
+See the full guide: [**MCP Server Guide**](https://github.com/qwersyk/Newelle/wiki/MCP-Server-Guide).
+
+## Starting an interface
+
+Interfaces can be started from the GUI or terminal.
+
+### Starting an interface via GUI
+
+Open **Settings → Interfaces**. Expand an interface row to configure it, install its dependencies if prompted, then use the play/stop button to control it. The switch enables automatic startup with Newelle; it is separate from the current running state.
+
+### Starting an interface via terminal
+
+For a native installation, list the built-in interface keys:
+
 ```bash
-newelle --interfaces
+newelle --list-interfaces
 ```
-- **Running an interface in headless mode**
-```bash
-newelle --interface interface
-```
-For example, to start the telegram interface without the gui, 
+
+Start one without the GUI, for example Telegram:
+
 ```bash
 newelle --interface telegram
 ```
+
+For Flatpak, use:
+
+```bash
+flatpak run io.github.qwersyk.Newelle --list-interfaces
+flatpak run io.github.qwersyk.Newelle --interface telegram
+```
+
+Configure the interface and install its dependencies before starting it. The current launcher lists built-in registrations and validates the selected key before loading user extensions. Custom interfaces supplied only by extensions can be started from the GUI, but are not currently selectable through this headless CLI path.

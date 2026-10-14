@@ -75,7 +75,7 @@ Local models are the **best option for maximum privacy and performance on powerf
 ![image](https://github.com/user-attachments/assets/16abac2d-4dcf-4aff-8530-0958aa7913a9)
 
 Every model has a small description that explains the model characteristics.
-At the moment, using other models from a file is not supported. You can track the related issue [here](https://github.com/qwersyk/Newelle/issues/57)
+You can also use your own `.gguf` files: put them in the custom models folder or configure the additional custom models directory, then refresh the model list. See the [Local Model section](#local-model-llamacpp).
 
 ## Gemini
 Google Gemini's free tier allows access to their models with limits suitable for personal use.
@@ -106,7 +106,7 @@ Some example of programs/services that support OpenAI compatible APIs:
 - [OpenRouter](https://openrouter.ai/docs/quick-start)
 
 #### How to use Open AI API in Newelle
-To use Groq in Newelle, go in Newelle settings, choose "OpenAI API" as a provider, and paste the key in the "API Key" setting.
+To use an OpenAI-compatible service, choose "OpenAI API" as the provider, enter the API key, set the service's base URL in "API Endpoint", and choose its model. For the built-in Groq provider, use the Groq instructions above.
 
 ![image](https://github.com/user-attachments/assets/681dbdca-265a-4ddc-834b-ce5224a726b2)
 
@@ -129,7 +129,7 @@ Newelle provides a simple way to download and use local models without any other
 
 In case you want to install llamacpp with GPU acceleration, click on the "install" button, select your hardware and follow the setup wizard.
 You can either choose to install a prebuilt binary of Llama.cpp or compile it on your machine.
-Newelle already offers optimized cmake flags by default, but you can also add your own. 
+Newelle already offers optimized cmake flags by default, but you can also add your own.
 
 <img width="556" height="596" alt="image" src="https://github.com/user-attachments/assets/c2bd2aae-bd01-4b6f-9d24-697112c68272" />
 

@@ -1,325 +1,232 @@
-This page will explain how to create an handler for a certain LLM API/library.
+# Creating LLM handlers
 
-First of all, read [Creating handlers](https://github.com/qwersyk/Newelle/wiki/Creating-handlers).
+Read [Creating handlers](Creating-handlers) first. The generation contract lives in [src/handlers/llm/llm.py](https://github.com/qwersyk/Newelle/blob/master/src/handlers/llm/llm.py); concrete providers live beside it.
 
-An LLM API can be in one of these three categories:
-- [It uses APIs compatible with OpenAI](#it-uses-apis-compatible-with-openai)
-- [The API is already implemented by gpt4free](#the-api-is-already-implemented-by-gpt4free)
-- [It uses a totally different format](#it-uses-a-totally-different-format)
-### It uses APIs compatible with OpenAI
-You can recognize if a service falls into this category if:
-- In the python examples, they use the `openai` library
-- In the curl examples, they have endpoints ending in `/chat/completions`
+Examples below use imports for a user extension. In a built-in handler under `src/handlers/llm/`, use the corresponding package-relative imports and add the file to `src/meson.build`.
 
-In these cases, you can just extend the `OpenAIHandler` class and make minimal changes.
+## Choosing a base class
 
-Generally, we **don't add handlers for specific services that user OpenAI compatible API** since you can easily use it with the `OpenAI` option in settings and just changing the URL. 
+- **OpenAI-compatible service:** Extend `OpenAIHandler`, or configure the built-in OpenAI provider with a custom endpoint. Newelle also lets users duplicate eligible providers; a separate handler is useful when the service needs different settings or request conversion.
+- **gpt4free provider:** Extend `G4FHandler`, overriding its client construction and model list as needed.
+- **Different protocol or local backend:** Extend `LLMHandler` and implement history conversion and generation.
 
-However, **we might consider adding it anyways if the API is good and free or very cheap.**
-This is the example for `OperRouterHandler` or `GroqHandler`
+## Generation contract
 
-If you are building an **extension**, you can add wathever you want and you can extend that class. 
-### The API is already implemented by gpt4free
-If the API is already implemented in [gpt4free](https://github.com/xtekky/gpt4free/blob/main/docs/providers-and-models.md) and it's working, you can consider creating an handler that extends `G4FHandler`.
+These are the base method signatures; override them without adding a window argument:
 
-### It uses a totally different format
-Then you need to code some methods yourself. Please refer to the documentation of `LLMHandler` inside the code in order to understand every method. 
-Usually, you only need to do these steps:
-- Specify extra requirements
-- Specify extra settings
-- Convert Newelle history to the right format
-- Override the `generate_text` and `generate_text_stream` functions
-
-## Vision
-Vision is the ability of the LLM to receive and analyze images. 
-
-If an handler has support for vision, you have to override the `supports_vision` method. The method is not static, so you can also return the value based on the user settings (ex. the model)
 ```python
+from typing import Any, Callable
+
+# Methods inside your LLMHandler subclass:
+def generate_text(
+    self,
+    prompt: str,
+    history: list[dict[str, str]] = [],
+    system_prompt: list[str] = [],
+) -> str:
+    raise NotImplementedError
+
+
+def generate_text_stream(
+    self,
+    prompt: str,
+    history: list[dict[str, str]] = [],
+    system_prompt: list[str] = [],
+    on_update: Callable[[str], Any] = lambda _: None,
+    extra_args: list = [],
+) -> str:
+    raise NotImplementedError
+```
+
+Treat the passed history and system prompts as input; do not mutate the default lists. The latest `prompt` is passed separately from prior history. Add it once when constructing a provider request.
+
+`send_message(message, history, system_prompt)` and `send_message_stream(message, history, system_prompt, on_update, extra_args)` are inherited wrappers that prepare attached files and audio before calling generation. There is no base `set_history()` method; use the arguments supplied to each call.
+
+The base `stream_enabled()` reads the `streaming` setting. If you implement streaming, declare that setting (or override `stream_enabled()`). Each streaming callback receives the **complete text generated so far**, followed by `extra_args`, rather than just the newest token:
+
+```python
+def publish_partial(on_update, full_text, extra_args):
+    on_update(full_text, *extra_args)
+```
+
+Return the final complete text even when it has already been streamed. Callbacks do not automatically run on the GTK thread.
+
+## Minimal handler example
+
+This complete extension provides a local echo handler to demonstrate registration and both generation methods. Replace the generation bodies with your backend calls.
+
+```python
+from gettext import gettext as _
+
+from .extensions import NewelleExtension
+from .handlers import ExtraSettings, HandlerDescription
+from .handlers.llm import LLMHandler
+
+
+class EchoHandler(LLMHandler):
+    key = "developer-echo"
+
+    def get_extra_settings(self) -> list:
+        return [
+            ExtraSettings.ToggleSetting(
+                "streaming", _("Message Streaming"),
+                _("Gradually show the response"), True,
+            ),
+        ]
+
+    def generate_text(self, prompt, history=None, system_prompt=None) -> str:
+        return "Echo: " + prompt
+
+    def generate_text_stream(
+        self, prompt, history=None, system_prompt=None,
+        on_update=lambda _: None, extra_args=None,
+    ) -> str:
+        text = self.generate_text(prompt, history, system_prompt)
+        full_text = ""
+        for character in text:
+            full_text += character
+            on_update(full_text, *(extra_args or []))
+        return full_text
+
+
+class EchoExtension(NewelleExtension):
+    id = "developer-echo-extension"
+    name = "Developer Echo"
+
+    def get_llm_handlers(self) -> list[dict]:
+        return [HandlerDescription(
+            key=EchoHandler.key,
+            title=_("Developer Echo"),
+            description=_("Example local handler for developers"),
+            handler_class=EchoHandler,
+        )]
+```
+
+For a real backend, import optional SDKs inside generation or loading methods. Declare pip dependencies with `get_extra_requirements()` and override `is_installed()` if a distribution name differs from its module name. Do not require an uninstalled SDK at extension import time.
+
+## Newelle history and media
+
+Messages use Newelle's format, rather than the provider's `role`/`content` format:
+
+```python
+history = [
+    {"User": "User", "Message": "Hello"},
+    {"User": "Assistant", "Message": "Hi!"},
+    {"User": "Console", "Message": "[Tool: example, ID: call-id]\nTool output"},
+]
+```
+
+Preserve additional fields such as UUIDs and provider state when forwarding or copying history. Tool results and assistant tool calls must stay paired when the provider expects native tool calling.
+
+For OpenAI-style request history, use the shared converter:
+
+```python
+from .utility import convert_history_openai
+
+def convert_request_history(history, system_prompt):
+    return convert_history_openai(
+        history,
+        system_prompt,
+        vision_support=False,
+        native_tool_calling=False,
+    )
+```
+
+`native_tool_calling=False` is suitable for a backend that only accepts text. For native tool calling, inspect `OpenAIHandler`, `GeminiHandler`, and `OllamaHandler`: tools are extracted from the prompt with `extract_tools_from_prompts()`, and providers convert API tool-call responses back into Newelle's tool-call format. There is no base `supports_tool_calling()` hook; a settings toggle alone does not implement the conversion.
+
+Media helpers are in `src/utility/media.py`, not the old `.extra` module:
+
+```python
+from .utility.media import extract_image
+
+image_source, text = extract_image(message)
+```
+
+A user image message may contain a leading `image` code block with a local path or a `data:image/...;base64,...` URI. `extract_image()` returns `(image_source_or_None, remaining_text)`. The shared converter also supports attached files, audio, and video using its capability arguments; inspect its implementation for the current format instead of stripping a hard-coded PNG prefix.
+
+Advertise capabilities according to the configured model and endpoint:
+
+- `supports_vision()` for images.
+- `supports_video_vision()` for videos.
+- `supports_audio()` for audio input.
+- `get_supported_files()` for file patterns, such as `"*.pdf"`.
+
+These hooks describe what your generation implementation can actually send. Returning `True` alone does not implement media support.
+
+## Response metadata and usage
+
+Generation methods can return a plain string or `LLMResponse`, exported from `.handlers.llm`. `LLMResponse` subclasses `str` and carries metadata belonging to that individual response:
+
+```python
+from .handlers.llm import LLMResponse
+
+response = LLMResponse(
+    "Generated answer",
+    response_metadata={"ProviderState": {"id": "response-id"}},
+    usage={"input_tokens": 42, "output_tokens": 12},
+)
+```
+
+Provider state must be JSON-safe. Use a provider-specific metadata key and handle it when converting subsequent history. Existing implementations, such as `OpenAIHandler`, demonstrate response state persistence.
+
+Usage may contain `input_tokens`, `output_tokens`, `cache_read_tokens`, `cache_write_tokens`, and `reasoning_tokens`. Input totals include cached tokens; output totals include reasoning tokens when reported separately. Those breakdowns must not be added to the totals again. Omit unknown values; zero means a measured zero.
+
+`LLMHandler.__init_subclass__()` wraps overridden generation methods for usage tracking, including extension handlers. Return usage with the **final** streaming result; streaming callbacks remain text-only. Keep metadata on each response rather than on shared handler state. Read metadata before applying string operations, which return ordinary strings.
+
+## OpenAI-compatible handler settings
+
+`OpenAIHandler.build_extra_settings()` builds provider settings using named capability flags. Avoid indexing `super().get_extra_settings()[3]`: the list is dynamic, so a fixed index does not reliably identify the streaming setting.
+
+This example uses placeholder endpoint and model values that must be replaced for your service. It supplies defaults without overwriting saved settings on every construction:
+
+```python
+from .handlers.llm import OpenAIHandler
+
+
+class ExampleAPIHandler(OpenAIHandler):
+    key = "example-api"
+    default_models = (("Example model", "example-model"),)
+
     def supports_vision(self) -> bool:
-        """ Return if the LLM supports receiving images"""
-        return True
-```
-
-When a user sends an image to the model, it's treated like a normal message but it starts with an `image` codeblock.
-
-The content of the codeblock can be:
-- The path to the image
-- A base64 encoded image (if it's pasted)
-
-To make the process to extract the image more simple, you can use the `extra.extract_image` function to extract text and image from a message. You can see an example in the [ollama handler tutorial](#ollama).
-
-# Examples
-## Hyperbolic
-We will now build an handler for [hyperbolic.xyz](https://hyperbolic.xyz).
-From the documentation, we can clearly see that this handler uses OpenAI compatible APIs.
-![image](https://github.com/user-attachments/assets/47fba0eb-a778-4a86-90b3-c41d4b2565c9)
-
-1. So we create an handler that extends OpenAIHandler.
-```python
-class HyperbolicHandler(OpenAIHandler):
-```
-
-2. Now, we specify what is the API endpoint (the base_url parameter) in the constructor of the class:
-```python
-class HyperbolicHandler(OpenAIHandler):
-    def __init__(self, settings, path):
-        super().__init__(settings, path)
-        self.set_setting("endpoint", "https://api.hyperbolic.xyz/v1")
-```
-If the API does not support parameters like temperature, max tokens etc, also add
-```python
-self.set_setting("advanced_params", False)
-```
-To disable them.
-3. Then, we change the settings in order to specify the relevant parameters. You might want to take a look to [settings management](https://github.com/qwersyk/Newelle/wiki/Creating-handlers#settings-management).
-
-**Note**: Always add the streaming setting in the OpenAIHandlers.
-```python
-    def get_extra_settings(self) -> list:
-        plus = [
-            {
-                "key": "api",
-                "title": _("API Key"),
-                "description": _("API Key for Hyperbolic"),
-                "type": "entry",
-                "default": ""
-            },
-            {
-                "key": "model",
-                "title": _("Hyperbolic Model"),
-                "description": _("Name of the Hyperbolic Model"),
-                "type": "entry",
-                "default": "meta-llama/Meta-Llama-3.1-70B-Instruct",
-                "website": "https://app.hyperbolic.xyz/models",
-            }, 
-        ]
-        plus += [super().get_extra_settings()[3]]
-        return plus
-```
-Where `plus += [super().get_extra_settings()[3]]` adds the streaming setting.
-
-Full code:
-```python
-class HyperbolicHandler(OpenAIHandler):
-    key = "hyperbolic"
-
-    def __init__(self, settings, path):
-        super().__init__(settings, path)
-        self.set_setting("endpoint", "https://api.hyperbolic.xyz/v1/")
-        self.set_setting("advanced_params", False)
+        return False
 
     def get_extra_settings(self) -> list:
-        plus = [
-            {
-                "key": "api",
-                "title": _("API Key"),
-                "description": _("API Key for Hyperbolic"),
-                "type": "entry",
-                "default": ""
-            },
-            {
-                "key": "model",
-                "title": _("Hyperbolic Model"),
-                "description": _("Name of the Hyperbolic Model"),
-                "type": "entry",
-                "default": "meta-llama/Meta-Llama-3.1-70B-Instruct",
-                "website": "https://app.hyperbolic.xyz/models",
-            }, 
-        ]
-        plus += [super().get_extra_settings()[3]]
-        return plus
+        settings = self.build_extra_settings(
+            provider_name="Example Provider",
+            has_api_key=True,
+            has_stream_settings=True,
+            endpoint_change=True,
+            allow_advanced_params=False,
+            supports_automatic_models=True,
+            privacy_notice_url=None,
+            model_list_url=None,
+            default_automatic_models=False,
+            supports_tool_calling=False,
+            has_tool_calling_option=False,
+            has_audio_input_option=False,
+        )
+        for setting in settings:
+            if setting["key"] == "endpoint":
+                setting["default"] = "https://api.example.com/v1"
+            elif setting["key"] == "model":
+                setting["default"] = "example-model"
+        return settings
 ```
+
+Register it using a `HandlerDescription`, as in the echo extension above. For a service that supports native tools, media, custom headers, or the Responses API, keep or add the corresponding settings and request behavior. The canonical OpenAI handler's `get_extra_settings()` adds settings beyond those from `build_extra_settings()`.
+
 ## DuckDuckGo
-DuckDuckGo falls in the category of [API already implemented by gpt4free](#the-api-is-already-implemented-by-gpt4free).
-1. We will create an handler that extends G4FHandler.
-```python
-class DDGHandler(G4FHandler):
-    key = "ddg" 
-```
-2. In the init function, we create a g4f client that only uses the DuckDuckGo Provider:
-```python
-    def __init__(self, settings, path):
-        import g4f
-        super().__init__(settings, path)
-        self.client = g4f.client.Client(provider=g4f.Provider.DDG)        
-```
-3. We add the extra settings in which we specify the available models and the default one. You might want to take a look to [settings management](https://github.com/qwersyk/Newelle/wiki/Creating-handlers#settings-management).
-```python
-    def get_extra_settings(self) -> list:
-        return [
-            {
-                "key": "model",
-                "title": _("Model"),
-                "description": _("The model to use"),
-                "type": "combo",
-                "values": self.get_model(),
-                "default": "gpt-4o-mini",
-            }
-        ] + super().get_extra_settings()
 
-    def get_model(self):
-        import g4f
-        res = tuple()
-        for model in g4f.Provider.DDG.models:
-            res += ((model, model), )
-        return res
-```
-**Note**: Always add the streaming setting in the G4FHandlers, you can add it by simply adding `super().get_extra_settings()`.
-
-Full code:
-```python
-
-class DDGHandler(G4FHandler):
-    key = "ddg" 
-    
-    def __init__(self, settings, path):
-        import g4f
-        super().__init__(settings, path)
-        self.client = g4f.client.Client(provider=g4f.Provider.DDG)        
-    def get_extra_settings(self) -> list:
-        return [
-            {
-                "key": "model",
-                "title": _("Model"),
-                "description": _("The model to use"),
-                "type": "combo",
-                "values": self.get_model(),
-                "default": "gpt-4o-mini",
-            }
-        ] + super().get_extra_settings()
-
-    def get_model(self):
-        import g4f
-        res = tuple()
-        for model in g4f.Provider.DDG.models:
-            res += ((model, model), )
-        return res
-```
+For gpt4free-backed providers, inspect [G4FHandler](https://github.com/qwersyk/Newelle/blob/master/src/handlers/llm/g4f_handler.py). Its generation methods call `get_client()` each time; assigning `self.client` only in a subclass constructor is insufficient because the base replaces it. Override `get_client()` to select a provider, and retain the streaming setting when customizing settings. Provider identifiers and model availability belong to the installed g4f version.
 
 ## Ollama
-We will now build an handler for Ollama using the [ollama python library](https://github.com/ollama/ollama-python).
-1. This library is not compatible with any of the existing handlers, so we create a class that extends `LLMHandler`
-```python
-    key = "ollama"
 
-    @staticmethod
-    def get_extra_requirements() -> list:
-        return ["ollama"]
-```
-2. The `ollama` library is not preinstalled in Newelle, so we add it to the extra requirements. The user will be able to install these requirements in the settings.
-```python
-    @staticmethod
-    def get_extra_requirements() -> list:
-        return ["ollama"]
-```
-3. This library supports vision and multimodal models, so we override the `supports_vision` method. Note: You can also do some checks if the current settings for the handler support the vision (for example check if the model is compatible)
-```python
-    def supports_vision(self) -> bool:
-        return True
-```
-4. We create a convert history method. Newelle saves the history in a very different format, so we have to convert it. Also, we add vision support. Note: Messages with images are normal messages by the user, but they start with an image codeblock.
-```python
-from .extra import extract_image
-    def convert_history(self, history: list, prompts: list | None = None) -> list:
-        if prompts is None:
-            prompts = self.prompts
-        result = []
-        result.append({"role": "system", "content": "\n".join(prompts)})
-        for message in history:
-            if message["User"] == "Console":
-                result.append({
-                    "role": "user",
-                    "content": "Console: " + message["Message"]
-                })
-            else:
-                # Extract text and image using an helper function
-                image, text = extract_image(message["Message"])
-                
-                msg = {
-                    "role": message["User"].lower() if message["User"] in {"Assistant", "User"} else "system",
-                    "content": text
-                }
-                # If the image is not none, append it to the history
-                if message["User"] == "User" and image is not None:
-                    if image.startswith("data:image/png;base64,"):
-                        image = image[len("data:image/png;base64,"):]
-                    msg["images"] = [image]
-                result.append(msg)
-        return result
+Newelle already ships [OllamaHandler](https://github.com/qwersyk/Newelle/blob/master/src/handlers/llm/ollama_handler.py). Its current implementation uses HTTP requests, rather than requiring the `ollama` Python SDK. It includes model management, media conversion, and native tool calling. Reuse or subclass that implementation for Ollama-specific extensions instead of copying the older SDK tutorial.
 
-```
-**Note**: you can use this method every time there is an OpenAI - like history.
-4. We specify the settings that the user can change:
-```python
-    def get_extra_settings(self) -> list:
-        return [ 
-            {
-                "key": "endpoint",
-                "title": _("API Endpoint"),
-                "description": _("API base url, change this to use interference APIs"),
-                "type": "entry",
-                "default": "http://localhost:11434"
-            },
-            {
-                "key": "model",
-                "title": _("Ollama Model"),
-                "description": _("Name of the Ollama Model"),
-                "type": "entry",
-                "default": "llama3.1:8b"
-            },
-            {
-                "key": "streaming",
-                "title": _("Message Streaming"),
-                "description": _("Gradually stream message output"),
-                "type": "toggle",
-                "default": True
-            },
-        ]
-```
-**Note**: the streaming settings is automatically taken to choose if stream is enabled instead of overriding stream_enabled method.
-5. We create a function to generate text without streaming
-```python
-    def generate_text(self, prompt: str, history: list[dict[str, str]] = [], system_prompt: list[str] = []) -> str:
-        from ollama import client
-        messages = self.convert_history(history, system_prompt)
-        messages.append({"role": "user", "content": prompt})
+## Optional model controls
 
-        client = client(
-            host=self.get_setting("endpoint")
-        )
-        try:
-            response = client.chat(
-                model=self.get_setting("model"),
-                messages=messages,
-            )
-            return response["message"]["content"]
-        except exception as e:
-            return str(e)
-```
-6. We create a function to generate text with streaming
-```python
-    def generate_text_stream(self, prompt: str, history: list[dict[str, str]] = [], system_prompt: list[str] = [], on_update: Callable[[str], Any] = lambda _: None, extra_args: list = []) -> str:
-        from ollama import Client
-        messages = self.convert_history(history, system_prompt)
-        messages.append({"role": "user", "content": prompt})
-        client = Client(
-            host=self.get_setting("endpoint")
-        )
-        try:
-            response = client.chat(
-                model=self.get_setting("model"),
-                messages=messages,
-                stream=True
-            )
-            full_message = ""
-            prev_message = ""
-            for chunk in response:
-                full_message += chunk["message"]["content"]
-                args = (full_message.strip(), ) + tuple(extra_args)
-                if len(full_message) - len(prev_message) > 1:
-                    on_update(*args)
-                    prev_message = full_message
-            return full_message.strip()
-        except Exception as e:
-            return str(e)
-```
+`get_models_list()` returns `(display_name, model_id)` pairs; `get_selected_model()` reads the `model` setting by default. `load_model(model)` is a hook for loading a selected model.
+
+For a reasoning-effort selector, override `get_thinking_modes()` to return **`(value, label)`** pairs, or return `None` to hide it. `get_thinking_mode()` and `set_thinking_mode(value)` persist the default selection under `thinking_mode`; map it into the backend request yourself.
+
+`get_duplication_settings()` returns `ExtraSettings` descriptors for creating user copies of a provider, or `None` to opt out. A copied provider has its own key/settings. The canonical OpenAI provider opts in; inspect `HandlersManager` in `controller.py` for duplication behavior.

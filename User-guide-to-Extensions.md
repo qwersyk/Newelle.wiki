@@ -1,5 +1,7 @@
 Newelle extensions are simple python files that can extend Newelle capabilities in these ways:
-- Adding new handlers (for LLM, TTS, STT, Web Search, Embedding, RAG (Document Readers), Memory)
+- Adding new handlers (for LLM, TTS, STT, Web Search, Embedding, RAG (Document Readers), Memory, Image Generation, and Interfaces)
+- Adding LLM tools and slash commands
+- Adding modes
 - Adding new prompts
 - Replacing codeblocks with custom GTK widgets or text to be sent to the LLM (for example, mathematical results)
 - Editing history or prompts
@@ -14,13 +16,13 @@ You can find developed extensions in [this repository](https://github.com/topics
 > We have no control on the extensions published. Extensions can run arbitrary code on your machine/flatpak envirnoment, so only install extensions you can trust
 
 ## Installing Extensions
-Extensions are simple python files. 
+Extensions are simple python files.
 1. Download the file from GitHub. You can do that by going into the repository (for this example we will use [Graph Extension](https://github.com/qwersyk/Mathematical-graph) )
 ![immagine](https://github.com/user-attachments/assets/0a7b1bc6-294a-40ac-99b3-cf0e8f803e1b)
 
 Click on the python file you want to download. Then click on "Download Raw File"
 ![immagine](https://github.com/user-attachments/assets/948df23d-ae82-42c4-8317-47f23637d37d)
-2. Import the extension in Newelle: Open the hamburger menu in the left sidebar, click on "Choose an Extension", pick the file you have just downloaded and it's installed.
+2. Import the extension in Newelle: Open **Settings → Extensions**, use the import button to select the downloaded `.py` file, or drop it onto the Extensions page. The Marketplace tab also lets you browse extension repositories and choose files to install.
 ![immagine](https://github.com/user-attachments/assets/181b033c-e730-43de-901f-d3015367adf2)
 
 > [!IMPORTANT]
@@ -36,17 +38,11 @@ Here is a list of suggested extensions:
 ### Where can I find installed extensions files?
 Installed extensions files can be found in `$HOME/.var/app/io.github.qwersyk.Newelle/config/extensions`
 ### Where are extensions cache files located?
-Extensions cache files can be found in `$HOME/.var/app/io.github.qwersyk.Newelle/config/extensions_cache`
-### What if an extension broke my Newelle Installation?
-You should be able to get Newelle running by deleting these three folders:
-```bash
-rm -rf $HOME/.var/app/io.github.qwersyk.Newelle/config/extensions
-rm -rf $HOME/.var/app/io.github.qwersyk.Newelle/config/extensions_cache
-rm -rf $HOME/.var/app/io.github.qwersyk.Newelle/config/pip
-```
+Extensions cache files can be found in `$HOME/.var/app/io.github.qwersyk.Newelle/cache/extensions_cache`
 
-This will delete all your installed extensions, extensions cache and dependencies that might interfere with Newelle.
-In extreme cases, you might need to reset Newelle.
-```bash
-rm -rf $HOME/.var/app/io.github.qwersyk.Newelle/
-```
+For a native installation, the default paths are `$HOME/.config/Newelle/extensions` for installed files and `$HOME/.cache/Newelle/extensions_cache` for caches. These follow your XDG configuration/cache paths when customized.
+
+### What if an extension broke my Newelle installation?
+Close Newelle and move the affected extension's `.py` file out of the extensions directory, or rename it so it no longer ends in `.py`. The loader only imports `.py` files. Then reopen Newelle.
+
+If you cannot identify the extension, move the extensions directory aside to disable all user extensions temporarily. Keep your chat data and settings; deleting the entire Flatpak application directory also deletes saved chats and other application data. Shared pip dependencies and extension caches are separate from the installed extension files.

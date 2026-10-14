@@ -1,106 +1,113 @@
-Prompts in Newelle are dynamic, you can specify these variables to add context to the LLM:
-- `{DISTRO}`: Your current linux distribution
-- `{DE}`: You current desktop environment (Gnome, KDE Plasma, Cinnamon, Hyprland...)
-- `{DATE}`: Today's date and time
-- `{USER}`: You username (specified in settings)
-- `{DISPLAY}`: Display server/protocol (X11 or Wayland)
-- `{DIR}`: Current directory
+# Prompt variables
 
-- - - 
+Newelle formats prompts dynamically. Simple replacements are uppercase placeholders:
 
-## ⚠️ **Available from v1.0**: Programmable prompts
+| Variable | Value |
+| --- | --- |
+| `{DISTRO}` | Linux distribution |
+| `{DE}` | Desktop environment from `XDG_CURRENT_DESKTOP` |
+| `{DATE}` | Local date and time, formatted as `HH:MM YYYY-MM-DD` |
+| `{USER}` | Username configured in Newelle |
+| `{DISPLAY}` | `X11` or `Wayland` |
+| `{DIR}` | Current working directory |
+| `{TOOLS}` | Enabled tool definitions in a `<tools>` block, including lazy-tool descriptions |
+| `{SKILLS}` | Enabled skills catalog |
+| `{AGENTSMD}` | Contents of `AGENTS.md` in the current working directory, or an empty string |
 
-### Random Prompts
-**Random Prompts**: choose one of the specified prompts randomly, format:
-```
+The current mode affects tool and skill availability. The implementation is [src/utility/replacehelper.py](https://github.com/qwersyk/Newelle/blob/master/src/utility/replacehelper.py); the controller builds its formatter in `NewelleController._get_prompt_formatter()`.
+
+## Random prompts
+
+Use one alternative **per line**:
+
+```text
 {RANDOM:
-[? probability] Prompt 1
-[? probability] Prompt 2
+[? 0.3] Prompt with a weight of 0.3
+[? 0.7] Prompt with a weight of 0.7
 }
 ```
-For example:
 
-```
+Weights do not have to sum to one. A line without `[? weight]` is a separate alternative with weight `1`, rather than a continuation of the previous alternative. Put weighted lines at the beginning of the line without indentation. Use nonnegative weights with at least one positive weight.
+
+```text
 {RANDOM:
-[? 0.3] Prompt with 30% probabilities of being chosen
-[? 0.7] Prompt with 70% probabilities of being chosen
+[? 3] First alternative, chosen with probability 3/6
+[? 2] Second alternative, chosen with probability 2/6
+[? 1] Third alternative, chosen with probability 1/6
 }
 ```
-Probabilities don't have to sum to 1, they are considered weights.
 
-### Conditional Prompts
-Shows a prompt if a condition is verified.
-```
-{COND: 
-[condition 1] Prompt 1
-[condition 2] Prompt 2
+## Conditional prompts
+
+Each `[condition]` starts a prompt, which can continue on following lines. All prompts whose conditions are true are included; this is not a first-match-only selection:
+
+```text
+{COND:
+[tts_on] Give concise responses. Your answer will be spoken aloud.
+[not tts_on] Include a detailed explanation when helpful.
 }
 ```
-#### Supported things in condition expressions
-```
-{COND: 
-[var] Prompt to show if var is true
-[not var] Prompt to show if var is false
-[var and not var2] Prompt to show if var is true and var2 is false
-[var or var2] prompt to show if var is true or var2 is true
-[var.contains("text")] prompt to show if var contains text
+
+The supported condition syntax is:
+
+```text
+{COND:
+[tts_on] Included when the variable is true
+[not tts_on] Included when it is false
+[tts_on and not auto_run] Both conditions must hold
+[tts_on or automatic_stt] Either condition may hold
+[message.contains("text")] Case-sensitive substring check
 }
 ```
-#### Supported variables in conditions
-- `tts_on`: `bool`, if TTS is on
-- `virtualization_on`: `bool`, if the command virtualization is enabled
-- `auto_run`: `bool`, if automatic command run is enabled
-- `websearch_on`: `bool`, if websearch is enabled
-- `rag_on`: `bool`, if RAG on documents (document reading) is enabled
-- `loacal_folder`: `bool`, if RAG on the local documents folder is enabled
-- `automatic_stt`: `bool`, if automatic stt is enabled
-- `profile_name`: `string`, current profile name
-- `external_browser`: `bool`, if links open in external browser instead of integrated one
-- `history`: `string`, whole chat history
-- `message`: `string`, last user message
-- You can also use any prompt variable, like `distro`, `de` as strings
+
+Conditions support truth checks, `not`, `and`, `or`, and `.contains("text")`. They are not Python expressions: equality comparisons, arbitrary function calls, and grouped expressions with parentheses are not supported. `and` binds more tightly than `or` in the formatter. Unknown variables resolve to `None` and are false in truth checks.
+
+### Variables in conditions
+
+| Variable | Meaning |
+| --- | --- |
+| `tts_on` | TTS is enabled |
+| `virtualization_on` | Command virtualization is enabled and Newelle is running in Flatpak |
+| `auto_run` | Automatic command execution is enabled |
+| `websearch_on` | Web search is enabled |
+| `rag_on` | Retrieval for attached documents is enabled |
+| `local_folder` | Retrieval for the local documents folder is enabled |
+| `automatic_stt` | Automatic speech recognition is enabled |
+| `profile_name` | Current profile name |
+| `external_browser` | Links are configured to open in an external browser |
+| `call` | Current request is a call request |
+| `skills_available` | At least one skill is enabled |
+| `history` | Text of the history selected for context, with speaker labels |
+| `message` | Current last-message text, with audio transcription handling |
+| A registered tool name | Whether the tool is enabled for the current mode |
+| Lowercase placeholder name, such as `distro`, `de`, or `dir` | The corresponding simple replacement value |
+
+`local_folder` is the correct spelling; `loacal_folder` is not a recognized variable. Tool names take precedence over built-in condition variable names when they collide.
 
 ## Examples
-```
-{COND:
-[tts_on] PROMPT1
-[not tts_on] PROMPT 2
-}
 
+Include extra instructions when the message contains a video link:
+
+```text
 {COND:
-[message.contains("text")] PROMPT 1
+[message.contains("youtube") or message.contains("youtu.be")] Use the available transcript tool to get the video's content before summarizing it.
 }
 ```
 
-Example usage:
-Probabilities can also be simple weights:
-```
-{RANDOM:
-[? 3] Message with probability 3/6
-[? 2] Message with probability 2/6
-It can also go on newline and have variables like {DIR}
-[? 1] Message with probability 1/6
+Include a literal package placeholder inside a conditional prompt:
+
+```text
+{COND:
+[message.contains("arch") and message.contains("linux")] You can use `sudo pacman -S \{package\}` to install a package.
 }
 ```
-Make messages shorter when on TTS:
-```
-{COND:
-[tts_on] Give concise responses. What you say will be spoken out loud
-}
-```
-Only include the youtube transcription tool when there is a youtube link in the last message
-```
-{COND:
-[message.contains("youtube") or message.contains(youtu.be)] - Yo get a transcript of a youtube video use:
-\```youtube
-link
-\```
-}
-```
-**Note**: in the prompt you can avoid the \, it's only for markdown demonstration.
-**Escaping**: You can use \[ something \] \{ \} if you want to escape some special character in the prompt
-```
-{COND:
-[message.contains("arch") and message.contains("linux")] - You can use `sudo pacman -S \{package\}` to install a package
-```
-As package is not a variable, it won't be replaced
+
+## Escaping and parser limits
+
+Escape literal braces and brackets with `\{`, `\}`, `\[`, and `\]`. The formatter protects escapes first, processes random/conditional blocks, replaces simple variables, and finally restores the escaped characters.
+
+Block parsing stops at the first unescaped closing brace. Keep `{DIR}` and other brace-based replacements **outside** random/conditional blocks, and avoid nested blocks. Escaped braces inside a block are literal text after formatting, rather than a second variable replacement pass. Unknown simple placeholders outside blocks remain unchanged.
+
+## For extension developers
+
+Prompts contributed by `get_additional_prompts()` use this formatter when the controller prepares them. Direct calls to an LLM handler do not automatically run Newelle's prompt formatting or extension hooks. For the descriptor format, see [Developing extensions](Developing-extensions#adding-custom-prompts).
